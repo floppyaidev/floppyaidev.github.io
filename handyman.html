@@ -43,7 +43,7 @@
 </head>
 <body>
     <h1>Integritetspolicy &amp; Ansvarsfriskrivning för Handyman</h1>
-    <p><strong>Senast uppdaterad:</strong> 5 november 2026</p>
+    <p><strong>Senast uppdaterad:</strong> 26 november 2026</p>
 
     <p>Din integritet är viktig för oss. Denna policy förklarar hur <strong>Handyman</strong> (utgiven av FloppyAI) hanterar information, använder enhetens sensorer och behörigheter samt vilka ansvarsfriskrivningar som gäller för appens beräkningar, datakällor och finansiella funktioner.</p>
 
@@ -53,6 +53,7 @@
         <h2>1. Ansvarsfriskrivning (Disclaimer)</h2>
         <p><strong>Aktiekurser, finansiell data och nyheter:</strong> Appen hämtar aktiekurser, valutakurser och nyheter via öppna, kostnadsfria och inofficiella tredjepartskällor. Data kan vara fördröjd, ofullständig eller innehålla felaktigheter. Appen och dess utvecklare lämnar inga garantier för uppgifternas korrekthet och tar inget ansvar för finansiella beslut, förluster eller skador som uppstår till följd av användning av denna data.</p>
         <p><strong>Bygg-, el- och tekniska kalkyler:</strong> Verktyg och kalkylatorer i appen (såsom kabelarea, betongkalkylator, daggpunkt, takbelastning m.fl.) är endast avsedda som vägledande uppskattningar. De ersätter inte professionella bygg- eller eltekniska beräkningar utförda av behörig fackman.</p>
+        <p><strong>Matkoll (kalorier och näringsvärden):</strong> Näringsvärden, portionsstorlekar och förslag från bildigenkänning eller AI-analys är grova uppskattningar. Portionsstorlek, recept och tillagning påverkar värdena mycket. De ska inte användas för insulindosering eller andra medicinska beslut.</p>
         <p><strong>Hastighet, g-kraft och beräkningar:</strong> Hastighetsmätare, g-kraftsmätare, solcellsberäkningar och norrskensprognoser är ungefärliga och ska inte användas där fel kan orsaka skada, till exempel för trafiksäkerhet eller navigering.</p>
     </div>
 
@@ -61,8 +62,9 @@
     <p>Viss information lämnar ändå enheten när appen hämtar data från nätet eller visar annonser. Det gäller:</p>
     <ul>
         <li><strong>Plats:</strong> se avsnitt 3.</li>
-        <li><strong>Data som samlas in av Google AdMob:</strong> se avsnitt 4.</li>
-        <li><strong>Tekniska uppgifter vid nätverksanrop:</strong> när appen hämtar väder, kurser eller nyheter tar tjänsten emot din IP-adress och den förfrågan som görs.</li>
+        <li><strong>Foton som du själv väljer att AI-analysera i Matkoll:</strong> se avsnitt 4.</li>
+        <li><strong>Data som samlas in av Google AdMob:</strong> se avsnitt 5.</li>
+        <li><strong>Tekniska uppgifter vid nätverksanrop:</strong> när appen hämtar väder, kurser, nyheter eller produktinformation tar tjänsten emot din IP-adress och den förfrågan som görs.</li>
     </ul>
 
     <h2>3. Sensorer och behörigheter</h2>
@@ -70,45 +72,57 @@
     <ul>
         <li><strong>Används endast på enheten:</strong> sol- och måntider, norrskensbedömning, solcellsberäkning, hastighetsmätare och visning av GPS-koordinater. Appen skickar inte dina koordinater någonstans för dessa funktioner. Norrskensprognosen hämtas som en global prognos från NOAA, utan din position.</li>
         <li><strong>Skickas till en extern tjänst:</strong> För vindkyla och daggpunkt skickas dina koordinater till <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Open-Meteo</a> för att hämta väderdata för din position. FloppyAI tar inte emot och sparar inte dessa koordinater.</li>
-        <li><strong>Annonser:</strong> Appen lämnar inte själv över din position till annonsförfrågningar, men Google AdMob samlar in din IP-adress, som kan användas för att uppskatta din ungefärliga plats. Se avsnitt 4.</li>
+        <li><strong>Annonser:</strong> Appen lämnar inte själv över din position till annonsförfrågningar, men Google AdMob samlar in din IP-adress, som kan användas för att uppskatta din ungefärliga plats. Se avsnitt 5.</li>
     </ul>
     <p>Du kan när som helst återkalla platsbehörigheten i enhetens inställningar. Funktioner som kräver plats fungerar då inte, men övriga delar av appen kan fortfarande användas.</p>
     <ul>
         <li><strong>Sensorer (barometer, accelerometer, ljussensor m.fl.):</strong> Används för mätverktyg som barometertryck, nivå/vattenpass, luxmeter, g-kraft och miljöanalys. Sensordata behandlas lokalt och skickas inte vidare.</li>
         <li><strong>Nätverk och Wi-Fi:</strong> Används för nätverksdiagnos, ping-test och portskanning på ditt lokala nätverk, för hastighetstest samt för att hämta väderdata, valutakurser, aktiekurser och nyheter.</li>
-        <li><strong>Kamera:</strong> Används för streckkods- och QR-läsning samt AR-mätning. Handyman sparar inte kamerabilderna och skickar dem inte vidare.</li>
+        <li><strong>Kamera:</strong> Används för AR-mätning och för att fota mat i Matkoll. QR- och streckkodsläsning sker med Googles kodskanner i Google Play-tjänster: Google visar kameravyn och appen får bara tillbaka den lästa koden. Handyman sparar inte kamerabilderna. Matfoton analyseras på enheten med Googles bildigenkänning och skickas bara vidare om du själv slår på AI-analys (se avsnitt 4).</li>
         <li><strong>Mikrofon:</strong> Används för ljudnivåmätaren. Ljudet behandlas lokalt, spelas inte in och skickas inte vidare.</li>
         <li><strong>Batteri och systemdiagnostik:</strong> Används för att visa batteristatus och enhetsinformation.</li>
     </ul>
 
-    <h2>4. Tredjepartstjänster och annonser</h2>
+    <h2>4. AI-analys av matfoton (Matkoll)</h2>
+    <p>Matkoll har en valfri AI-analys som är <strong>avstängd som standard</strong>. Om du slår på den skickas fotot du tar i Matkoll till <strong>Google Gemini</strong> via <strong>Google Firebase</strong> för att föreslå livsmedel, portioner och näringsvärden. Du kan stänga av funktionen när som helst i Matkoll.</p>
+    <ul>
+        <li>Handyman sparar inte fotot och FloppyAI tar inte emot det. Svaret visas bara i appen.</li>
+        <li>För att skydda tjänsten mot missbruk kontrollerar Firebase App Check med hjälp av Google Play Integrity att förfrågan kommer från den äkta Handyman-appen. Då behandlar Google tekniska uppgifter om appen och enheten.</li>
+        <li>Antalet AI-analyser per dag räknas lokalt på din enhet för att begränsa användningen.</li>
+        <li>Googles behandling styrs av Googles villkor för betald användning av Gemini API och <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googles integritetspolicy</a>.</li>
+    </ul>
+
+    <h2>5. Tredjepartstjänster och annonser</h2>
     <p>Appen använder följande tjänster, som behandlar uppgifter enligt sina egna villkor:</p>
     <ul>
         <li><strong>Google AdMob:</strong> Visar annonser. AdMob samlar in och delar IP-adress och den ungefärliga plats som kan uppskattas från den, annons-ID, app set-ID och andra identifierare, interaktioner i appen (till exempel appstart, tryck och videovisningar) samt diagnostikdata. Uppgifterna används för annonsering, analys och för att förhindra bedrägerier.</li>
         <li><strong>Google Play Services:</strong> För grundläggande appfunktioner och köp i appen.</li>
         <li><strong>Google Play Billing:</strong> För engångsköp, till exempel för att ta bort annonser. Betalningar hanteras av Google Play, och FloppyAI får inte tillgång till dina kortuppgifter.</li>
-        <li><strong>Google ML Kit:</strong> För streckkods- och QR-läsning. Tjänsten kan behandla tekniska uppgifter enligt Googles villkor.</li>
+        <li><strong>Google ML Kit och Googles kodskanner:</strong> För streckkods- och QR-läsning samt bildigenkänning av mat på enheten. Komponenterna levereras via Google Play-tjänster och kan behandla tekniska uppgifter enligt Googles villkor.</li>
+        <li><strong>Google Firebase (AI Logic och App Check) och Google Gemini:</strong> Endast om du slår på AI-analys i Matkoll. Tar emot fotot, din IP-adress och tekniska uppgifter om appen och enheten. Se avsnitt 4.</li>
+        <li><strong>Open Food Facts:</strong> Näringsinformation för förpackningar i Matkoll. Tar emot din IP-adress och den streckkod du skannar.</li>
         <li><strong>Google Play Services for AR (ARCore):</strong> För AR-mätning. Denna app körs på Google Play Services for AR (ARCore), som tillhandahålls av Google och omfattas av Googles integritetspolicy.</li>
         <li><strong>Open-Meteo:</strong> Väderdata. Tar emot dina koordinater och din IP-adress.</li>
         <li><strong>NOAA:</strong> Global norrskensprognos. Tar emot din IP-adress, men inte dina koordinater.</li>
-        <li><strong>Yahoo Finance:</strong> Aktiekurser och nyheter. Tar emot din IP-adress och de aktier du söker på eller följer.</li>
+        <li><strong>Yahoo Finance:</strong> Aktiekurser och nyheter, även nyheter om valutor du bevakar. Tar emot din IP-adress och de aktier eller valutapar du söker på eller följer.</li>
+        <li><strong>Google Nyheter:</strong> Nyheter om valutor du bevakar, när Yahoo Finance saknar nyheter. Tar emot din IP-adress och valutakoderna.</li>
         <li><strong>Frankfurter:</strong> Valutakurser. Tar emot din IP-adress och de valutor du väljer.</li>
         <li><strong>Cloudflare:</strong> Hastighetstest. Tar emot din IP-adress och testdata.</li>
     </ul>
     <p>Läs mer i <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googles integritetspolicy</a> och om <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">hur Google använder data från appar</a>.</p>
     <p>Där det krävs, till exempel inom EU, visar appen en samtyckesruta för annonser innan annonser laddas. Du kan också återställa eller radera ditt annons-ID och begränsa annonsanpassning i enhetens inställningar.</p>
 
-    <h2>5. Bakgrundsuppdateringar</h2>
+    <h2>6. Bakgrundsuppdateringar</h2>
     <p>Om automatiska bakgrundsuppdateringar (t.ex. för aktiekurser) är aktiverade körs korta bakgrundsjobb med jämna mellanrum via Androids systemtjänster. Du kan när som helst stänga av bakgrundsuppdateringar i appens inställningar.</p>
 
-    <h2>6. Radering av data och dina rättigheter</h2>
+    <h2>7. Radering av data och dina rättigheter</h2>
     <p>Data som sparas lokalt tas bort när du rensar appens data eller avinstallerar appen. FloppyAI har inget konto kopplat till dig och lagrar inga uppgifter om dig på egna servrar, och kan därför normalt inte identifiera eller radera uppgifter om dig.</p>
     <p>Uppgifter hos Google och andra tjänster hanteras av respektive leverantör enligt deras villkor. Du har rätt att begära information om, rättelse eller radering av dina personuppgifter hos den som behandlar dem, och att klaga hos Integritetsskyddsmyndigheten (IMY).</p>
 
-    <h2>7. Ändringar i denna policy</h2>
+    <h2>8. Ändringar i denna policy</h2>
     <p>Vi kan uppdatera denna policy från tid till annan. Datumet högst upp visar när den senast ändrades, och vi uppmanar dig att granska sidan regelbundet.</p>
 
-    <h2>8. Kontakt</h2>
+    <h2>9. Kontakt</h2>
     <p>Om du har frågor om denna policy eller appen kan du kontakta oss på:</p>
     <p>E-post: <a href="mailto:floppyai.dev@gmail.com">floppyai.dev@gmail.com</a></p>
 
