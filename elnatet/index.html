@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&display=swap" rel="stylesheet">
+<meta property="og:image" content="thumb.jpg">
+<meta property="og:title" content="Elnätet – Norden 1900–2100">
+<title>Elnätet – Norden 1900–2100</title>
+<meta name="claude:search" content="Grafiskt svenskt lärospel i stil med Railroad Tycoon och SimCity. Bygg och uppgradera kraftverk, ställverk och kablar på en zoombar terrängkarta över Norden och Östersjön med animerad rök, ånga och vindkraft. Koppla samman städer, följ spotpriser, flaskhalsar, nöjdhet, avtal med grannländer och politiska beslut från 1900 till 2100.">
+<style>
+:root{--bg:#eef0ea;--card:#ffffff;--ink:#1b2231;--mute:#5d6676;--line:#d4d9d0;--acc:#1f6f8b;--good:#2b7a4b;--warn:#b07a12;--bad:#b23b3b;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f151d;--card:#18212c;--ink:#e6eaf1;--mute:#97a2b5;--line:#2a3445;--acc:#5fb8d6;--good:#5fbf86;--warn:#e0a94a;--bad:#e46d6d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f151d;--card:#18212c;--ink:#e6eaf1;--mute:#97a2b5;--line:#2a3445;--acc:#5fb8d6;--good:#5fbf86;--warn:#e0a94a;--bad:#e46d6d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+header.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.kpi{font-size:11px;color:var(--mute)} .kpi b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;padding:12px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.mapwrap{min-width:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mapbox{position:relative;height:min(76vh,880px);min-height:380px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#1a4562;touch-action:none}
+@media (max-width:860px){.mapbox{height:66vh}}
+#cv{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.mapctl button{background:rgba(16,24,36,.8);color:#fff;border:1px solid rgba(255,255,255,.28);min-width:44px;padding:8px 10px}
+.mapctl button[aria-pressed="true"]{background:#e9b230;color:#1b2231}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h2{font-size:15px;margin:0 0 6px}
+.card p{margin:4px 0}
+.note{color:var(--mute);font-size:13px}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:7px 11px;cursor:pointer}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button[aria-pressed="true"]{background:var(--acc);color:#fff}
+select,input[type=range]{font:inherit}
+select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px;max-width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.log{font-size:12px;color:var(--mute);max-height:200px;overflow:auto;margin:0;padding-left:16px}
+.lg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:3px 0}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+.good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.hud{position:absolute;left:10px;bottom:10px;width:170px;background:rgba(14,20,30,.84);color:#e8edf3;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 10px;font-size:11px;pointer-events:none}
+.htitle{font-weight:700;font-size:12px;margin-bottom:4px}
+.hbar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.12)}
+.hbar i{display:block;height:100%}
+.hsmall{margin-top:3px;font-variant-numeric:tabular-nums}
+.hleg{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px;color:#b8c2ce}.hleg b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+#h-freq{width:150px;height:78px;display:block;margin-top:4px}
+.hud .bad{color:#ff8a80}.hud .good{color:#9ff0b8}
+@media (max-width:560px){.hud{width:150px;padding:6px 8px}#h-freq{width:130px;height:68px}.hleg{display:none}}
+#savemodal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:21}
+#savemodal.on{display:flex}#savemodal .card{max-width:480px;width:100%}
+#savemodal .opts{display:grid;gap:8px;margin:10px 0}
+#sv-code{width:100%;font:12px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;resize:vertical}
+.ct{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.ct td{padding:3px 0;border-bottom:1px solid var(--line);vertical-align:top}.ct td:first-child{color:var(--mute);padding-right:10px;white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:22}
+.ov.on{display:flex}.ov .card{max-width:480px;width:100%;max-height:92vh;overflow:auto}.ov .opts{display:grid;gap:8px;margin:12px 0}
+.ov .card.big{max-width:680px}.rh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#rep-body h3{font-size:14px;margin:16px 0 6px;color:var(--acc)}
+.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:8px}.rk div{background:var(--bg);border-radius:8px;padding:8px}.rk span{display:block;font-size:11px;color:var(--mute)}.rk b{font-size:16px;font-variant-numeric:tabular-nums}.rk small{font-size:11px}
+.rt td.r{text-align:right;font-variant-numeric:tabular-nums}.rt tr.sum td{font-weight:700;border-top:2px solid var(--line)}
+.rc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px;color:var(--ink)}.rc span{font-size:12px;color:var(--mute)}
+.pb{display:grid;grid-template-columns:110px 1fr 80px;align-items:center;gap:8px;font-size:13px;margin:3px 0}.pb i{display:block;height:10px;border-radius:5px;min-width:2px}.pb b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.fc{margin:0;padding-left:18px;font-size:13px}.fc li{margin:4px 0}.fc li.bad b{color:var(--bad)}.fc li.warn b{color:var(--warn)}.fc li.good b{color:var(--good)}
+.rl{max-height:160px}
+#startscreen{background:radial-gradient(ellipse at 30% 20%,rgba(31,111,139,.92),rgba(10,18,30,.96));z-index:25}
+.card.start{text-align:left;padding:24px}.start h1{font-size:44px;margin:0;letter-spacing:-.5px}.start .sub{margin:0 0 12px;color:var(--mute);font-size:16px}.start .kick{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--acc)}
+#savemodal{z-index:26}
+.valbox{background:var(--bg);border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px}
+.board{list-style:none;margin:8px 0 0;padding:0}.board li{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}.board li:nth-child(-n+3) .rk{color:#b8923a;font-size:18px}
+.board .rk{font-weight:800;text-align:center;font-variant-numeric:tabular-nums}.board .tg{font-weight:600}.board small{display:block;font-weight:400;color:var(--mute);font-size:12px}.board b{font-variant-numeric:tabular-nums}.board li.me{background:rgba(31,111,139,.12);border-radius:6px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:27}
+#modal.on{display:flex}
+#modal .card{max-width:520px;width:100%}
+#modal .opts{display:grid;gap:8px;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;z-index:30;font-size:14px;max-width:90vw}
+#toast.on{display:block}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="bar" aria-label="Status">
+  <div class="kpi">År<b id="k-year">1900</b></div>
+  <div class="kpi">Kassa (Mkr)<b id="k-cash">0</b></div>
+  <div class="kpi">Medelpris förra året<b id="k-spot">–</b></div>
+  <div class="kpi">Nöjdhet<b id="k-nojd">60 %</b></div>
+  <div class="kpi">Avbrott (kvartal)<b id="k-bo">0</b></div>
+  <div class="kpi">Naturpåverkan<b id="k-nat">0</b></div>
+  <div class="ctl">
+    <button id="btn-next">Nästa år</button>
+    <button class="sec" id="btn-step" title="Byt mellan helår och halvår">Steg: år</button>
+    <button class="sec" id="btn-auto" aria-pressed="false">Spela</button>
+    <button class="sec" id="btn-music" aria-pressed="false">Musik av</button>
+    <button class="sec" id="btn-report">Årsrapport</button>
+    <button class="sec" id="btn-menu">Meny</button>
+  </div>
+</header>
+<div class="layout">
+  <section class="mapwrap">
+    <div class="tools" role="toolbar" aria-label="Verktyg">
+      <button class="sec" data-m="info" aria-pressed="true">Info</button>
+      <button class="sec" data-m="build" aria-pressed="false">Kraftverk</button>
+      <button class="sec" data-m="sub" aria-pressed="false">Ställverk</button>
+      <button class="sec" data-m="cable" aria-pressed="false">Dra ledning</button>
+      <button class="sec" data-m="up" aria-pressed="false">Förstärk</button>
+      <button class="sec" data-m="rm" aria-pressed="false">Riv</button>
+    </div>
+    <div class="mapbox" id="mapbox"><canvas id="cv" role="img" aria-label="Karta över Norden och Östersjön med städer, kraftverk, ledningar och grannländer"></canvas>
+      <div class="mapctl"><button id="zp" aria-label="Zooma in">+</button><button id="zm" aria-label="Zooma ut">−</button><button id="btn-night" aria-pressed="false">Natt</button><button id="btn-home">Hem</button></div>
+      <div class="hud" aria-label="Elbalans och frekvens">
+        <div class="htitle">Elbalans</div>
+        <div class="hbar"><i id="h-own" style="background:#3fbf6e"></i><i id="h-loc" style="background:#9aa3ad"></i><i id="h-imp" style="background:#5aa9e6"></i><i id="h-un" style="background:#e0483f"></i></div>
+        <div class="hsmall"><span id="h-txt">–</span></div>
+        <div class="hleg"><span><b style="background:#3fbf6e"></b>Din</span><span><b style="background:#9aa3ad"></b>Lokal</span><span><b style="background:#5aa9e6"></b>Import</span><span><b style="background:#e0483f"></b>Brist</span></div>
+        <canvas id="h-freq" width="300" height="156" aria-label="Frekvens i elnätet"></canvas>
+        <div class="hsmall" id="h-out">Balans</div>
+        <div class="hsmall" id="h-zone"></div>
+      </div>
+    </div>
+    <p class="hint" id="hint">Dra för att flytta kartan. Nyp eller scrolla för att zooma. Välj ett verktyg och tryck på kartan.</p>
+  </section>
+  <aside class="side">
+    <div class="card" id="panel"><h2>Välkommen</h2><p class="note">Bygg kraftverk nära rätt resurs, koppla dem till städerna med ledningar och håll folk nöjda. Städer med billig el lyser. Mörka städer behöver mer kraft eller en ledning.</p></div>
+    <div class="card"><h2>Bygga</h2>
+      <label class="note" for="b-k">Kraftverk</label>
+      <select id="b-k" style="width:100%;margin:4px 0 8px"></select>
+      <label class="note" for="b-mw">Storlek <span id="b-mwv">60</span> MW</label>
+      <input id="b-mw" type="range" min="20" max="200" step="20" value="60">
+      <div id="b-info"></div>
+      <label class="note" style="display:flex;gap:6px;align-items:center;margin:6px 0 10px"><input type="checkbox" id="b-confirm" checked> Fråga innan varje bygge</label>
+      <label class="note" for="b-ct" style="display:block;margin-top:8px">Ledningstyp</label>
+      <select id="b-ct" style="width:100%;margin:4px 0 4px"></select>
+      <p class="note" id="b-ctinfo" style="margin-top:0"></p>
+    </div>
+    <div class="card"><h2>Statens elbudget</h2>
+      <p class="note">Förra årets inkomst: <b id="b-inc">0</b> Mkr. Fördela procentuellt.</p>
+      <div id="budget"></div>
+    </div>
+    <div class="card"><h2>Statliga uppdrag</h2><div id="reqs"></div></div>
+    <div class="card"><h2>Fonder, avgifter och avtal</h2><div id="fees"></div></div>
+    <div class="card"><h2>Förklaring</h2>
+      <div class="lg"><span class="sw" style="background:#2b7a4b"></span>Stad med nöjdhet över 66 %</div>
+      <div class="lg"><span class="sw" style="background:#e0a52e"></span>Stad med nöjdhet 33–66 %</div>
+      <div class="lg"><span class="sw" style="background:#d4453f"></span>Stad med låg nöjdhet</div>
+      <div class="lg"><span class="sw" style="background:#7b838f;height:3px"></span>Lokalnät 130 kV</div>
+      <div class="lg"><span class="sw" style="background:#2b6f9e;height:4px"></span>Stamnät 400 kV</div>
+      <div class="lg"><span class="sw" style="background:#7b3fa0;height:4px"></span>Sjökabel HVDC (streckad)</div>
+      <div class="lg"><span class="sw" style="background:#e0a52e;height:3px"></span>Ledning nära full belastning</div>
+      <p class="note"><b>Lokalnät</b> kopplar en stad till sitt närområde. Kort räckvidd och låg kapacitet, men billigt.</p>
+      <p class="note"><b>Stamnät</b> är ryggraden som binder ihop regioner. Dyrare, men tar mycket mer ström.</p>
+      <p class="note"><b>Sjökabel</b> går över havet eller till grannlandet. Dyrast, men krävs för leveranserna till Danmark och Tyskland.</p>
+      <p class="note">Stamnät och sjökablar slutar alltid i ett ställverk, aldrig direkt i en stad. Drar du dem till en stad erbjuder spelet att bygga ett ställverk där. Ett ställverk är en knutpunkt där flera ledningar möts. Ledningar byggs i två år, och kostnaden ökar med sträckan och havsdelen.</p>
+      <p class="note">Vita punkter längs ledningarna visar hur strömmen flödar.</p>
+    </div>
+    <div class="card"><h2>Logg</h2><ul class="log" id="log"></ul></div>
+  </aside>
+</div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="card"><h2 id="m-t"></h2><p id="m-x"></p><div class="opts" id="m-o"></div></div></div>
+<div id="savemodal" role="dialog" aria-modal="true" aria-labelledby="sv-t"><div class="card"><h2 id="sv-t">Spara och ladda</h2><p class="note" id="sv-info"></p>
+<div class="opts"><button id="sv-save">Spara i den här webbläsaren</button><button id="sv-load" class="sec">Ladda sparat spel</button><button id="sv-copy" class="sec">Kopiera sparkod</button></div>
+<label for="sv-code" class="note">Sparkoden flyttar spelet mellan mobil och dator. Kopiera den på ena enheten och klistra in den här på den andra.</label>
+<textarea id="sv-code" rows="3"></textarea>
+<div class="opts"><button id="sv-import" class="sec">Ladda från sparkod</button><button id="sv-close" class="sec">Stäng</button></div></div></div>
+<div id="repmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="rep-t"><div class="card big"><div class="rh"><h2 id="rep-t">Årsrapport</h2><button class="sec" id="rep-close">Stäng</button></div><div id="rep-body"></div>
+<label class="note" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="r-auto" checked> Visa årsrapporten efter varje år (inte när spelet går automatiskt)</label></div></div>
+<div id="menumodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="mn-t"><div class="card"><h2 id="mn-t">Meny</h2><p class="note" id="mn-info"></p><div class="opts">
+<button id="mn-close">Fortsätt spela</button><button class="sec" id="mn-save">Spara</button><button class="sec" id="mn-quit">Spara och avsluta</button><button class="sec" id="mn-new">Nytt spel</button><button class="sec" id="mn-score">Min poäng just nu</button><button class="sec" id="mn-board">Topplista</button><button class="sec" id="mn-code">Sparkod och ladda</button></div></div></div>
+<div id="startscreen" class="ov" role="dialog" aria-modal="true" aria-labelledby="st-t"><div class="card start">
+<p class="kick">Ett spel om el, nät och politik</p><h1 id="st-t">Elnätet</h1><p class="sub">Norden 1900–2100</p>
+<p>Bygg kraftverk, dra ledningar och håll ljuset tänt i hela landet. Följ elpriset, möt politiska beslut och se till att kassan går ihop i 200 år.</p>
+<div class="opts"><button id="st-cont" hidden>Fortsätt</button><button id="st-new" class="sec">Nytt spel</button><button id="st-load" class="sec">Ladda från sparkod</button><button id="st-board" class="sec">Topplista: Sveriges bästa regering</button></div>
+<p class="note" id="st-msg"></p>
+<details><summary>Så spelar du</summary><ul class="note"><li>Välj <b>Kraftverk</b> och tryck på kartan. Kostnaden visas innan du bygger.</li><li>Dra <b>ledningar</b> från kraftverk till städer. Stamnät går via ställverk.</li><li>Tryck <b>Nästa år</b>. Läs årsrapporten och prognosen.</li><li>Håll frekvensen nära 50 Hz och städerna tända och nöjda.</li></ul></details>
+</div></div>
+<div id="endmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="end-t"><div class="card"><p class="kick">År 2100 · regeringsperioden är slut</p><h2 id="end-t" style="font-size:22px;margin:4px 0">Ditt resultat: <span id="end-score"></span> poäng</h2><p style="font-size:18px;margin:0 0 6px;color:var(--warn);font-weight:700" id="end-title"></p>
+<div id="end-parts"></div>
+<label for="end-tag" class="note" style="display:block;margin-top:10px">Din tag på topplistan</label>
+<input id="end-tag" maxlength="24" autocomplete="nickname" placeholder="Till exempel Elkungen" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
+<div class="opts"><button id="end-send">Skicka till topplistan</button><button id="end-dip" class="sec" hidden>Ladda ned diplom</button><button id="end-board" class="sec">Visa topplistan</button><button id="end-new" class="sec">Spela igen</button><button id="end-close" class="sec">Stäng</button></div>
+<p class="note" id="end-res" role="status"></p></div></div>
+<div id="boardmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="bd-t"><div class="card"><div class="rh"><h2 id="bd-t">Sveriges bästa regering</h2><button class="sec" id="bd-close">Stäng</button></div><p class="note" id="bd-src"></p><div id="bd-list"></div></div></div>
+<div id="dipmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="dip-t"><div class="card big"><div class="rh"><h2 id="dip-t">Ditt diplom</h2><button class="sec" id="dip-close">Stäng</button></div><img id="dip-img" alt="Diplom med din tag, placering och poäng" style="width:100%;border-radius:6px;margin-top:8px;box-shadow:0 4px 18px rgba(0,0,0,.25)"><div class="opts"><button id="dip-save">Spara diplomet</button></div><p class="note" id="dip-hint"></p></div></div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
