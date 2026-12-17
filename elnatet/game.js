@@ -1317,8 +1317,10 @@ async function drawDiploma(d){
  g.fillStyle="#8a6a1f";g.font="700 84px "+SER;g.fillText(d.title,W2/2,830);
  g.fillStyle="#1d3557";g.font="600 46px "+SER;g.fillText("Plats "+d.place+" av "+d.of+(d.shared?" på topplistan"+(d.season?", "+d.season:""):"")+"   ·   "+fmt(d.score)+" poäng",W2/2,910);
  orn(950);
- const parts=d.parts,cw=225,x0=870-cw*parts.length/2+cw/2;
- parts.forEach((p,i)=>{const x=x0+i*cw;g.fillStyle="#6b5a3a";g.font="600 21px "+SER;g.fillText(p[0].toUpperCase(),x,1020);g.fillStyle="#1d3557";g.font="700 50px "+SER;g.fillText(fmt(p[1]),x,1075);g.fillStyle="#6b5a3a";g.font="italic 21px "+SER;g.fillText(p[2].length>24?p[2].slice(0,23)+"…":p[2],x,1110);});
+ const parts=d.parts,per=4,cw=300;
+ parts.forEach((p,i)=>{const r=Math.floor(i/per),n=Math.min(per,parts.length-r*per),x=840-cw*n/2+cw/2+(i%per)*cw,y0=990+r*98;
+  g.fillStyle="#6b5a3a";g.font="600 20px "+SER;g.fillText(p[0].toUpperCase(),x,y0);g.fillStyle="#1d3557";g.font="700 38px "+SER;g.fillText(fmt(p[1]),x,y0+37);
+  g.fillStyle="#6b5a3a";g.font="italic 19px "+SER;g.fillText(p[2].length>30?p[2].slice(0,29)+"…":p[2],x,y0+61);});
  const sx=W2-330,sy=H2-260;
  g.fillStyle="#a51c30";g.beginPath();g.moveTo(sx-50,sy+40);g.lineTo(sx-80,sy+190);g.lineTo(sx-35,sy+160);g.lineTo(sx-10,sy+200);g.lineTo(sx+5,sy+50);g.fill();g.beginPath();g.moveTo(sx+50,sy+40);g.lineTo(sx+80,sy+190);g.lineTo(sx+35,sy+160);g.lineTo(sx+10,sy+200);g.lineTo(sx-5,sy+50);g.fill();
  const sg=g.createRadialGradient(sx-30,sy-30,10,sx,sy,120);sg.addColorStop(0,"#f6e08a");sg.addColorStop(0.6,"#c99a2e");sg.addColorStop(1,"#8a6516");g.fillStyle=sg;
