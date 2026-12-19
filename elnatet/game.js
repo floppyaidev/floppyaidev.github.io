@@ -271,12 +271,21 @@ function simYear(sc,sea){SC=sc||1;SEA=sea===undefined?-1:sea;
  const usedC={};
  for(const s of srcs){if(s.base||s.priv)continue;const cost=s.cost;
   usedC[s.id]=route(s.id,s.avail,ctrOnly,(tgt,b)=>{remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:true,ctr:true});});}
- /* 2. Resten går till svenska städer. */
+ /* 2. Export när grannen betalar tydligt mer än det egna elområdet. El som bara du kan leverera (industri, nya samhällen) hålls kvar. */
+ const usedE={};
+ {const reserve=S.cities.reduce((a,c)=>{const baseAv=c.off?0:Math.max(0,dem[c.id]-Math.max(0,loadAt(c.id,y)))*(1.2+Math.min(0.25,S.bered/400));return a+Math.max(0,dem[c.id]-baseAv);},0);
+  let budget=Math.max(0,srcs.filter(s=>!s.base&&!s.priv).reduce((a,s)=>a+s.avail-(usedC[s.id]||0),0)-reserve*1.1);
+  const exportTo=id=>{const b=BORDERS.find(q=>q.id===id);return b&&!(b.open&&y<b.open)?b:null;};
+  for(const s of srcs){if(s.base||s.priv||budget<=1e-6)continue;const p=s.pl,z=zoneOf(p),repl=Math.max(0,...S.cities.filter(c=>!c.off&&(!S.zones||zoneOf(c)===z)).map(c=>basePrice(y)*c.lc*(SEA===0?1.15:SEA===1?0.85:1)+co2c(S.co2P,coTons(y)))),dom=Math.max((S.zones&&S.zoneP?S.zoneP[z]:S.sysP)||0,repl),cost=s.cost;
+   const av=Math.min(s.avail-(usedC[s.id]||0),budget);if(av<=1e-6)continue;
+   const got=route(s.id,av,id=>{const b=exportTo(id);return b&&nbP[id]>Math.max(dom,cost)+3?Infinity:0;},(tgt,b)=>{deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:true,exp:true});});
+   usedE[s.id]=got;budget-=got;}}
+ /* 3. Resten går till svenska städer. */
  for(const s of srcs){
-  const cost=s.cost,av=s.avail-(usedC[s.id]||0);if(av<=1e-6)continue;
+  const cost=s.cost,av=s.avail-(usedC[s.id]||0)-(usedE[s.id]||0);if(av<=1e-6)continue;
   route(s.id,av,s.base?cityOnly:isCityOrContract,(tgt,b)=>{if(remD[tgt]!==undefined)remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:!s.base&&!s.priv});});
  }
- /* 3. Saknas el till ett avtal kan andra svenska producenter täcka med sitt överskott. */
+ /* 4. Saknas el till ett avtal kan andra svenska producenter täcka med sitt överskott. */
  for(const s of srcs){if(!s.base)continue;const usedB=deliv.reduce((a,d)=>a+(d.src===s.id?d.amt:0),0),spare=s.avail-usedB;if(spare<=1e-6)continue;
   route(s.id,spare,ctrOnly,(tgt,b)=>{remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:s.cost,player:false,ctr:true,other:true});});}
  {S.ctrDel={};BORDERS.forEach(b=>{if(!hasCtr(b.id))return;const own=deliv.filter(d=>d.tgt===b.id&&d.ctr&&d.player).reduce((a,d)=>a+d.amt,0),oth=deliv.filter(d=>d.tgt===b.id&&d.other).reduce((a,d)=>a+d.amt,0);
