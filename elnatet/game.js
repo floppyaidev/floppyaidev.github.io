@@ -171,7 +171,8 @@ function fresh(){
  const cities=CITY0.map((c,i)=>({id:"c"+i,n:c.n,lo:c.lo,la:c.la,pop:c.pop,lc:c.lc,happy:60,served:1,lit:false,D:0}));
  return{y:1900,cash:400,cities:cities,subs:[],plants:[],cables:[],nid:1,res:0,nuc:"fasa",co2P:0,rykte:50,nat:0,natMult:1,costMult:1,volat:1,permitAdd:0,saving:false,bo:0,profitTot:0,budget:{Nät:25,Forskning:20,Stöd:20,Beredskap:25,Effektivisering:10},eff:0,loads:[],bered:0,subsidy:0,lastAvg:30,hist:[],log:[],done:[],proj:[],nbP:{NO:22,FI:30,DK:38,DE:55},cityP:{},fond:0,pendingId:null,over:false,stateInc:0,cold:0,nbMult:1,hydroDry:0,hydroMult:1,elcert:false,nojd:60,reqs:[]};
 }
-function nodeById(id){return BORDERS.find(b=>b.id===id)||S.cities.find(c=>c.id===id)||S.subs.find(c=>c.id===id)||S.plants.find(c=>c.id===id)||(S.ruins||[]).find(c=>c.id===id)||null;}
+function siteNodes(){return S.proj.filter(j=>(j.t==="plant"||j.t==="sub")&&j.nid&&j.lo!=null).map(j=>({id:j.nid,lo:j.lo,la:j.la,n:(j.t==="plant"?PL[j.k].n:"Ställverk")+" (byggs)",site:1,proj:j}));}
+function nodeById(id){return BORDERS.find(b=>b.id===id)||S.cities.find(c=>c.id===id)||S.subs.find(c=>c.id===id)||S.plants.find(c=>c.id===id)||(S.ruins||[]).find(c=>c.id===id)||siteNodes().find(c=>c.id===id)||null;}
 function nodeNear(lo,la,r){return S.cities.concat(S.subs,S.plants,BORDERS).find(n=>Math.hypot(n.lo-lo,(n.la-la)*2)<r)||null;}
 function rd(){return 1-Math.min(0.2,S.res/1000);}
 function fuelOf(k,y){y=y||S.y;const tx=(oppActive("fossilskatt")&&(k==="kol"||k==="olja"||k==="gas"))?20:0;return tx+fuelBase(k,y);}
@@ -322,10 +323,10 @@ function simYear(sc,sea){SC=sc||1;SEA=sea===undefined?-1:sea;
  S.cityP=cityP;
  {const cityIds2=new Set(S.cities.map(c=>c.id)),BID=new Set(BORDERS.map(b=>b.id));let own=0,loc=0,imp=0,exp=0;
   deliv.forEach(d=>{if(cityIds2.has(d.tgt)){if(BID.has(d.src))imp+=d.amt;else if(d.player)own+=d.amt;else loc+=d.amt;}else if(BID.has(d.tgt)&&d.player)exp+=d.amt;});
-  const demT=Object.values(dem).reduce((a,b)=>a+b,0)||1;let un=0;const outC=[];S.cities.forEach(c=>{const u=Math.max(0,remD[c.id]||0);un+=u;if(u>dem[c.id]*0.01)outC.push(c.n);});
+  const demT=Object.values(dem).reduce((a,b)=>a+b,0)||1;let un=0;const outC=[],noLink=[];S.cities.forEach(c=>{const u=Math.max(0,remD[c.id]||0);un+=u;if(u>dem[c.id]*0.01){outC.push(c.n);if(!S.cables.some(e=>e.a===c.id||e.b===c.id))noLink.push(c.n);}});
   const capOwn=srcs.filter(x=>x.pl).reduce((a,x)=>a+x.avail,0);const spill=Math.max(0,capOwn-own-exp);
   const f=50-clamp(un/demT*4,0,1.3)+clamp(spill/demT*0.5,0,0.45);
-  S.bal={own:Math.round(own),loc:Math.round(loc),imp:Math.round(imp),exp:Math.round(exp),dem:Math.round(demT),un:Math.round(un),spill:Math.round(spill),f:Math.round(f*100)/100,out:outC};
+  S.bal={own:Math.round(own),loc:Math.round(loc),imp:Math.round(imp),exp:Math.round(exp),dem:Math.round(demT),un:Math.round(un),spill:Math.round(spill),f:Math.round(f*100)/100,out:outC,noLink:noLink};
   if(outC.length)S.log.unshift(y+": Avbrott i "+outC.slice(0,5).join(", ")+(outC.length>5?" med flera":"")+". Frekvensen föll till "+fmt(f,2)+" Hz.");}
  S.plants.forEach(p=>{
   const q=PL[p.k];const cost=fuelOf(p.k,y)+co2c(S.co2P,q.co2);
@@ -408,12 +409,13 @@ function breakdowns(y){
 function startProj(p){
  const appeal=0.15+0.2*(S.natMult-1)+(S.rykte<40?0.1:0)+(p.nat?0.1:0);
  p.appealed=Math.random()<appeal;if(p.appealed){p.left+=3;toast("Projektet överklagades. Tre år extra i tillståndsprocessen.");}
+ if((p.t==="plant"||p.t==="sub")&&!p.nid)p.nid=(p.t==="plant"?"p":"s")+(S.nid++);
  S.proj.push(p);
 }
 function complete(p){
- if(p.t==="plant"){const nid="p"+(S.nid++);S.plants.push({id:nid,k:p.k,lo:p.lo,la:p.la,mw:p.mw,built:S.y,capex:p.cost,out:0,down:0});if(p.site){S.cables.forEach(e=>{if(e.a===p.site)e.a=nid;if(e.b===p.site)e.b=nid;});S.ruins=(S.ruins||[]).filter(r=>r.id!==p.site);}S.nat+=p.mw*PL[p.k].nat*S.natMult*0.1;S.log.unshift(S.y+": "+PL[p.k].n+" driftsatt.");}
+ if(p.t==="plant"){const nid=p.nid||("p"+(S.nid++));S.plants.push({id:nid,k:p.k,lo:p.lo,la:p.la,mw:p.mw,built:S.y,capex:p.cost,out:0,down:0});if(p.site){S.cables.forEach(e=>{if(e.a===p.site)e.a=nid;if(e.b===p.site)e.b=nid;});S.ruins=(S.ruins||[]).filter(r=>r.id!==p.site);}S.nat+=p.mw*PL[p.k].nat*S.natMult*0.1;S.log.unshift(S.y+": "+PL[p.k].n+" driftsatt.");}
  if(p.t==="upg"){const q=S.plants.find(x=>x.id===p.pid);if(q){q.mw+=p.add;q.lvl=(q.lvl||1)+1;q.capex+=p.cost;S.log.unshift(S.y+": "+PL[q.k].n+" uppgraderad till nivå "+q.lvl+" ("+fmt(q.mw)+" MW).");}}
- if(p.t==="sub"){S.subs.push({id:"s"+(S.nid++),n:"Ställverk",lo:p.lo,la:p.la});S.log.unshift(S.y+": Ställverk klart.");}
+ if(p.t==="sub"){S.subs.push({id:p.nid||("s"+(S.nid++)),n:"Ställverk",lo:p.lo,la:p.la});S.log.unshift(S.y+": Ställverk klart.");}
  if(p.t==="cable"){S.cables.push({id:"k"+(S.nid++),a:p.a,b:p.b,t:p.ct,cap:CT[p.ct].cap,len:p.len,cost:p.cost,used:0,f:0});S.log.unshift(S.y+": "+CT[p.ct].n+" klar.");}
 }
 const NEWNAMES=["Tallbacka","Älvkarleby","Ängsholm","Björkåker","Fjällhamn","Solvik","Stensjö","Gladhammar","Hällnäs","Vidsjö","Norrvik","Lillsjö"];
@@ -583,7 +585,7 @@ function cableAction(node){
 }
 function segDist(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y;const L=dx*dx+dy*dy||1;let t=((px-a.x)*dx+(py-a.y)*dy)/L;t=clamp(t,0,1);return Math.hypot(px-(a.x+dx*t),py-(a.y+dy*t));}
 function cableAt(px,py){let best=null,bd=12/cam.s;for(const e of S.cables){const a=nodeById(e.a),b=nodeById(e.b);if(!a||!b)continue;const d=segDist(px,py,P(a.lo,a.la),P(b.lo,b.la));if(d<bd){bd=d;best=e;}}return best;}
-function nodeAtXY(px,py,r){let best=null,bd=r;for(const n of S.cities.concat(S.subs,S.plants,BORDERS,S.ruins||[])){const q=P(n.lo,n.la);const d=Math.hypot(q.x-px,q.y-py);if(d<bd){bd=d;best=n;}}return best;}
+function nodeAtXY(px,py,r){let best=null,bd=r;for(const n of S.cities.concat(S.subs,S.plants,BORDERS,S.ruins||[],siteNodes())){const q=P(n.lo,n.la);const d=Math.hypot(q.x-px,q.y-py);if(d<bd){bd=d;best=n;}}return best;}
 function hint(m){$("hint").textContent=m;}
 function lifeOf(p){return PL[p.k].life+(p.ext||0);}
 function upgCost(p){return p.mw*0.5*PL[p.k].c*rd()*S.costMult*0.8;}
@@ -999,8 +1001,8 @@ function drawHud(now){
  const b=S.bal,cv=$("h-freq");if(!cv)return;
  if(b){const tot=Math.max(b.dem,b.own+b.loc+b.imp);const pc=v=>(v/tot*100).toFixed(1)+"%";
   $("h-own").style.width=pc(b.own);$("h-loc").style.width=pc(b.loc);$("h-imp").style.width=pc(b.imp);$("h-un").style.width=pc(b.un);
-  $("h-txt").textContent=fmt(b.own+b.loc+b.imp)+" av "+fmt(b.dem)+" MW";
-  $("h-out").textContent=b.un>0?"Brist "+fmt(b.un)+" MW: "+b.out.slice(0,3).join(", ")+(b.out.length>3?" …":""):(b.spill>0?"Överskott "+fmt(b.spill)+" MW":"Balans");
+  $("h-txt").textContent="Behov "+fmt(b.dem)+" MW · täckt "+fmt(Math.min(b.dem,b.own+b.loc+b.imp))+" MW";
+  $("h-out").textContent=b.un>0?"Brist "+fmt(b.un)+" MW: "+b.out.slice(0,3).map(n=>(b.noLink||[]).includes(n)?n+" saknar ledning":n+", ledningen räcker inte").join(" · ")+(b.out.length>3?" …":""):(b.spill>0?"Överskott "+fmt(b.spill)+" MW som inte säljs":"Allt behov är täckt");
   $("h-out").className=b.un>0?"bad":"good";}
  const zp=S.zoneP;$("h-zone").textContent=zp?(S.zones?[1,2,3,4].map(z=>ZN[z-1]+" "+fmt(zp[z],0)).join(" · ")+" öre":"Systempris "+fmt(S.sysP||0,0)+" öre"):"";
  const g=cv.getContext("2d"),w=cv.width,h=cv.height,dp=w/150;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,150,78);
@@ -1019,7 +1021,7 @@ function onMapClick(sx,sy){
  if(px<0||py<0||px>W||py>H)return;
  if(mode==="info"){
   const n=nodeAtXY(px,py,pr);
-  if(n){sel={kind:n.ruin?"ruin":BORDERS.includes(n)?"border":n.pop!==undefined?"city":n.k?"plant":"sub",id:n.id};}
+  if(n){sel={kind:n.site?"site":n.ruin?"ruin":BORDERS.includes(n)?"border":n.pop!==undefined?"city":n.k?"plant":"sub",id:n.id};}
   else{const e=cableAt(px,py);sel=e?{kind:"cable",id:e.id}:null;}
   renderPanel();return;
  }
@@ -1068,6 +1070,8 @@ function renderPanel(){
   P_.innerHTML='<h2>'+c.n+'</h2><p>Befolkning: '+fmt(c.pop)+' tusen</p><p>Efterfrågan: '+fmt(c.D||0,1)+' MW</p>'+((S.loads||[]).filter(l=>l.c===c.id&&!l.closed&&l.mw>0).map(l=>'<p class="note">'+l.n+': '+l.mw+' MW'+(l.on>S.y?' från '+l.on:'')+'</p>').join(''))+'<p>Elförsörjning: '+fmt((c.served||0)*100)+' %</p><p>Elpris: <b class="'+(pr<20?"good":pr<40?"warn":"bad")+'">'+fmt(pr,1)+' öre/kWh</b>'+(S.zones?' i elområde '+ZN[zoneOf(c)-1]:'')+'</p><p>Nöjdhet: <b>'+(c.happy||0)+' %</b></p><p class="note">'+(c.lit?"Staden lyser. Här finns el.":"Mörkt. Här saknas el.")+'</p>';return;}
  if(sel.kind==="plant"){const p=S.plants.find(q=>q.id===sel.id);if(!p){sel=null;renderPanel();return;}const q=PL[p.k];
   P_.innerHTML='<h2>'+q.n+'</h2><p>Kapacitet: '+fmt(p.mw)+' MW</p><p>Levererar: '+fmt(p.out||0,1)+' MW i snitt</p><p>Livslängd kvar: '+(p.built+lifeOf(p)-S.y)+' år</p><p>Intäkt förra året: <b>'+fmt(p.rev||0,1)+' Mkr</b></p><p>Fasta kostnader per år: <b>'+fmt(p.capex*(0.02+1/q.life),1)+' Mkr</b></p>'+(p.down?'<p class="warn">Driftstörning i år</p>':'')+'<p>Nivå: <b>'+(p.lvl||1)+' av 3</b></p>'+plantButtons(p)+'<p class="note">'+q.t+'</p>';return;}
+ if(sel.kind==="site"){const n=siteNodes().find(q=>q.id===sel.id);if(!n){sel=null;renderPanel();return;}const j=n.proj,nl=S.cables.filter(e=>e.a===n.id||e.b===n.id).length+S.proj.filter(q=>q.t==="cable"&&(q.a===n.id||q.b===n.id)).length;
+  P_.innerHTML='<h2>'+n.n+'</h2>'+(j.t==="plant"?'<p>'+fmt(j.mw)+' MW</p>':'')+'<p>Klart om <b>'+j.left+' år</b>'+(j.appealed?' (överklagat)':'')+'.</p><p>Ledningar hit, klara eller under bygge: '+nl+'</p><p class="note">Du kan redan nu dra ledningar hit. Bygg dem samtidigt som '+(j.t==="plant"?"kraftverket":"ställverket")+', så kan elen flöda direkt när allt är klart.</p>';return;}
  if(sel.kind==="ruin"){const r=(S.ruins||[]).find(q=>q.id===sel.id);if(!r){sel=null;renderPanel();return;}const ri=rivInfo(r.rk,r.mw),nl=S.cables.filter(e=>e.a===r.id||e.b===r.id).length;
   P_.innerHTML='<h2>'+r.n+'</h2><p>'+(r.why||"Nedlagt "+r.y+".")+' '+fmt(r.mw)+' MW.</p><p>Ledningar kvar: '+nl+'</p>'+(r.clear?'<p class="good">Platsen är sanerad. '+(r.reserved?'Ett nytt kraftverk byggs här.':'Välj Kraftverk och tryck här för att bygga nytt och använda ledningarna.')+'</p>':r.san?'<p class="warn">Sanering pågår, '+r.left+' år kvar.</p>':'<p class="note">Platsen är avspärrad och måste saneras innan den kan användas igen.</p><button data-act="san" data-r="'+r.id+'">Sanera: '+fmt(ri.c)+' Mkr, '+ri.t+' år</button>');return;}
  if(sel.kind==="sub"){const sb=S.subs.find(q=>q.id===sel.id);const nl=S.cables.filter(e=>e.a===sel.id||e.b===sel.id);P_.innerHTML='<h2>'+(sb?sb.n:"Ställverk")+'</h2><p>Anslutna ledningar: '+nl.length+'</p><p class="note">Ett ställverk är en knutpunkt där stamnätets höga spänning transformeras ned till lokalnätet. Stamnät och sjökablar ska alltid sluta i ett ställverk, ett kraftverk eller en gränsstation.</p>';return;}
@@ -1240,6 +1244,7 @@ function start(d){
  if(d&&typeof d==="object"&&d.cities){Object.assign(base,d);}
  S=base;
  CITY0.forEach((c,i)=>{if(!S.cities.some(q=>q.id==="c"+i))S.cities.push({id:"c"+i,n:c.n,lo:c.lo,la:c.la,pop:c.pop,lc:c.lc,happy:60,served:1,lit:false,D:0});});
+ (S.proj||[]).forEach(j=>{if((j.t==="plant"||j.t==="sub")&&!j.nid)j.nid=(j.t==="plant"?"p":"s")+(S.nid++);});
  if(S.budget&&S.budget.Effektivisering===undefined)S.budget.Effektivisering=10;S.loads=S.loads||[];
  if(S.pendingId)pendingEv=getEv(S.pendingId);
  render();
