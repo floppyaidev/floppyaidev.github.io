@@ -265,10 +265,21 @@ function simYear(sc,sea){SC=sc||1;SEA=sea===undefined?-1:sea;
  S.cities.forEach(c=>{if(c.off)return;srcs.push({id:c.id,cost:basePrice(y)*c.lc*(SEA===0?1.15:SEA===1?0.85:1)+co2c(S.co2P,coTons(y)),avail:Math.max(0,dem[c.id]-Math.max(0,loadAt(c.id,y)))*(1.2+Math.min(0.25,S.bered/400)),base:true});});
  srcs.sort((a,b)=>a.cost-b.cost);
  const deliv=[];
+ const ctrOnly=id=>BORDERS.some(b=>b.id===id)&&remD[id]>1e-6?remD[id]:0;
+ /* 1. Avtalad export går först: dina kraftverk levererar till grannländer med avtal. */
+ const usedC={};
+ for(const s of srcs){if(s.base||s.priv)continue;const cost=s.cost;
+  usedC[s.id]=route(s.id,s.avail,ctrOnly,(tgt,b)=>{remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:true,ctr:true});});}
+ /* 2. Resten går till svenska städer. */
  for(const s of srcs){
-  const cost=s.cost;
-  route(s.id,s.avail,s.base?cityOnly:isCityOrContract,(tgt,b)=>{if(remD[tgt]!==undefined)remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:!s.base&&!s.priv});});
+  const cost=s.cost,av=s.avail-(usedC[s.id]||0);if(av<=1e-6)continue;
+  route(s.id,av,s.base?cityOnly:isCityOrContract,(tgt,b)=>{if(remD[tgt]!==undefined)remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:!s.base&&!s.priv});});
  }
+ /* 3. Saknas el till ett avtal kan andra svenska producenter täcka med sitt överskott. */
+ for(const s of srcs){if(!s.base)continue;const usedB=deliv.reduce((a,d)=>a+(d.src===s.id?d.amt:0),0),spare=s.avail-usedB;if(spare<=1e-6)continue;
+  route(s.id,spare,ctrOnly,(tgt,b)=>{remD[tgt]-=b;deliv.push({src:s.id,tgt:tgt,amt:b,cost:s.cost,player:false,ctr:true,other:true});});}
+ {S.ctrDel={};BORDERS.forEach(b=>{if(!hasCtr(b.id))return;const own=deliv.filter(d=>d.tgt===b.id&&d.ctr&&d.player).reduce((a,d)=>a+d.amt,0),oth=deliv.filter(d=>d.tgt===b.id&&d.other).reduce((a,d)=>a+d.amt,0);
+  const linked=S.cables.some(e=>e.a===b.id||e.b===b.id);S.ctrDel[b.id]={own:Math.round(own),other:Math.round(oth),need:CONTRACT[b.id].mw,linked:linked};});}
  BORDERS.forEach(b=>{
   route(b.id,1e9,cityOnly,(tgt,amt)=>{remD[tgt]-=amt;deliv.push({src:b.id,tgt:tgt,amt:amt,cost:nbP[b.id],player:false});});
  });
@@ -1060,12 +1071,15 @@ function renderPanel(){
  if(sel.kind==="ruin"){const r=(S.ruins||[]).find(q=>q.id===sel.id);if(!r){sel=null;renderPanel();return;}const ri=rivInfo(r.rk,r.mw),nl=S.cables.filter(e=>e.a===r.id||e.b===r.id).length;
   P_.innerHTML='<h2>'+r.n+'</h2><p>'+(r.why||"Nedlagt "+r.y+".")+' '+fmt(r.mw)+' MW.</p><p>Ledningar kvar: '+nl+'</p>'+(r.clear?'<p class="good">Platsen är sanerad. '+(r.reserved?'Ett nytt kraftverk byggs här.':'Välj Kraftverk och tryck här för att bygga nytt och använda ledningarna.')+'</p>':r.san?'<p class="warn">Sanering pågår, '+r.left+' år kvar.</p>':'<p class="note">Platsen är avspärrad och måste saneras innan den kan användas igen.</p><button data-act="san" data-r="'+r.id+'">Sanera: '+fmt(ri.c)+' Mkr, '+ri.t+' år</button>');return;}
  if(sel.kind==="sub"){const sb=S.subs.find(q=>q.id===sel.id);const nl=S.cables.filter(e=>e.a===sel.id||e.b===sel.id);P_.innerHTML='<h2>'+(sb?sb.n:"Ställverk")+'</h2><p>Anslutna ledningar: '+nl.length+'</p><p class="note">Ett ställverk är en knutpunkt där stamnätets höga spänning transformeras ned till lokalnätet. Stamnät och sjökablar ska alltid sluta i ett ställverk, ett kraftverk eller en gränsstation.</p>';return;}
- if(sel.kind==="border"){const b=BORDERS.find(q=>q.id===sel.id);P_.innerHTML='<h2>'+b.n+'</h2>'+(b.open&&S.y<b.open?'<p class="warn">Gränsen är stängd för elhandel till '+b.open+'.</p>':'')+'<p>Grannens elpris: '+fmt(S.nbP[b.id]||b.base,1)+' öre/kWh</p><p>Leveransavtal: '+(hasCtr(b.id)?CONTRACT[b.id].mw+' MW (tecknat)':CONTRACT[b.id].mw?'inget tecknat':'inget')+'</p>'+(hasCtr(b.id)?'<button class="sec" data-act="ctrstop" data-b="'+b.id+'">Säg upp avtalet (engångsvite '+fmt(CONTRACT[b.id].mw*0.5)+' Mkr)</button>':'')+'<p class="note">Utan avtal säljer du bara när grannens pris är högre än ditt. Med avtal måste du leverera den avtalade mängden.</p>';return;}
+ if(sel.kind==="border"){const b=BORDERS.find(q=>q.id===sel.id);P_.innerHTML='<h2>'+b.n+'</h2>'+(b.open&&S.y<b.open?'<p class="warn">Gränsen är stängd för elhandel till '+b.open+'.</p>':'')+'<p>Grannens elpris: '+fmt(S.nbP[b.id]||b.base,1)+' öre/kWh</p><p>Leveransavtal: '+(hasCtr(b.id)?CONTRACT[b.id].mw+' MW (tecknat)'+ctrInfo(b.id):CONTRACT[b.id].mw?'inget tecknat':'inget')+'</p>'+(hasCtr(b.id)?'<button class="sec" data-act="ctrstop" data-b="'+b.id+'">Säg upp avtalet (engångsvite '+fmt(CONTRACT[b.id].mw*0.5)+' Mkr)</button>':'')+'<p class="note">Utan avtal säljer du bara när grannens pris är högre än ditt. Med avtal måste du leverera den avtalade mängden.</p>';return;}
  if(sel.kind==="cable"){const e=S.cables.find(q=>q.id===sel.id);if(!e){sel=null;renderPanel();return;}
   const u=e.cap?Math.round(Math.abs(e.f||0)/e.cap*100):0;
   P_.innerHTML='<h2>'+CT[e.t].n+'</h2><p>Kapacitet: '+fmt(e.cap)+' MW</p><p>Belastning: <b class="'+(u<60?"good":u<90?"warn":"bad")+'">'+u+' %</b></p><p class="note">'+CT[e.t].d+'</p><p class="note">Vid full belastning blir kabeln en flaskhals. Förstärk den med verktyget Förstärk.</p>';return;}
 }
 function saleValue(p){const q=PL[p.k],left=Math.max(0,p.built+lifeOf(p)-S.y),fixed=p.capex*(0.02+1/q.life);return Math.max(p.capex*0.1,p.capex*left/q.life*0.6+5*Math.max(0,(p.rev||0)-fixed));}
+function ctrInfo(id){const q=S.ctrDel&&S.ctrDel[id];if(!q)return "";const tot=q.own+q.other,short=Math.max(0,q.need-tot);
+ let why="";if(!q.linked)why="Det finns ingen ledning till gränsstationen.";else if(short>0)why=q.own===0?"Inget av dina kraftverk når kabeln, eller så räcker inte kabelns kapacitet. Koppla ett kraftverk till samma nät som kabeln.":"Kabeln eller dina kraftverk räcker inte till hela mängden.";
+ return '</p><p>Förra året: <b class="'+(short>0?"bad":"good")+'">'+fmt(tot)+' av '+q.need+' MW</b> levererades'+(q.other?' ('+fmt(q.own)+' MW från dig, '+fmt(q.other)+' MW från andra svenska producenter)':'')+'.'+(why?'<br><span class="note">'+why+'</span>':'');}
 function plantButtons(p){if(p.priv)return '<p>Bolagets resultat förra året: <b class="'+((p.pres||0)<0?'bad':'good')+'">'+fmt(p.pres||0,1)+' Mkr</b></p>'+((p.loss||0)?'<p class="warn">Förlust '+p.loss+' år i rad. Efter 3 år läggs kraftverket ned.</p>':'')+'<p class="note">Ägs av ett privat bolag sedan '+p.priv+'. Kraftverket levererar fortfarande el till nätet, men du får inga intäkter och har inga kostnader för det.</p>';const q=PL[p.k],lvl=p.lvl||1,busy=S.proj.some(j=>j.t==="upg"&&j.pid===p.id);let h='<div style="display:grid;gap:6px;margin:8px 0">';
  if(busy)h+='<p class="note">Uppgradering pågår.</p>';
  else if(lvl<3)h+='<button data-act="upg">Uppgradera till nivå '+(lvl+1)+': +'+fmt(Math.round(p.mw*0.5))+' MW för '+fmt(upgCost(p))+' Mkr (1 år)</button>';
