@@ -276,7 +276,7 @@ function simYear(sc,sea){SC=sc||1;SEA=sea===undefined?-1:sea;
  {const reserve=S.cities.reduce((a,c)=>{const baseAv=c.off?0:Math.max(0,dem[c.id]-Math.max(0,loadAt(c.id,y)))*(1.2+Math.min(0.25,S.bered/400));return a+Math.max(0,dem[c.id]-baseAv);},0);
   let budget=Math.max(0,srcs.filter(s=>!s.base&&!s.priv).reduce((a,s)=>a+s.avail-(usedC[s.id]||0),0)-reserve*1.1);
   const exportTo=id=>{const b=BORDERS.find(q=>q.id===id);return b&&!(b.open&&y<b.open)?b:null;};
-  for(const s of srcs){if(s.base||s.priv||budget<=1e-6)continue;const p=s.pl,dom=(S.zones&&S.zoneP?S.zoneP[zoneOf(p)]:S.sysP)||basePrice(y)*0.8,cost=s.cost;
+  for(const s of srcs){if(s.base||s.priv||budget<=1e-6)continue;const p=s.pl,z=zoneOf(p),repl=Math.max(0,...S.cities.filter(c=>!c.off&&(!S.zones||zoneOf(c)===z)).map(c=>basePrice(y)*c.lc*(SEA===0?1.15:SEA===1?0.85:1)+co2c(S.co2P,coTons(y)))),dom=Math.max((S.zones&&S.zoneP?S.zoneP[z]:S.sysP)||0,repl),cost=s.cost;
    const av=Math.min(s.avail-(usedC[s.id]||0),budget);if(av<=1e-6)continue;
    const got=route(s.id,av,id=>{const b=exportTo(id);return b&&nbP[id]>Math.max(dom,cost)+3?Infinity:0;},(tgt,b)=>{deliv.push({src:s.id,tgt:tgt,amt:b,cost:cost,player:true,exp:true});});
    usedE[s.id]=got;budget-=got;}}
