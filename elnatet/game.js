@@ -501,6 +501,7 @@ function yearEnd(){
  if(S.rep){S.rep.cash0=cash0;S.rep.cash1=S.cash;S.rep.nojd0=nojd0;S.rep.nojd1=S.nojd;S.rep.bo=(S.bo||0)-bo0;S.rep.yr=Object.assign({},S.yr);S.rep.log=S.log.filter(l=>l.startsWith(y+":")||l.startsWith(S.y+":")).slice(0,14);}
  lsSet(AKEY,JSON.stringify(S));
  snap();
+ sendProgress(false);
  if(!timer&&$("r-auto").checked&&S.rep){openReport();}
  render();
 }
@@ -1214,7 +1215,10 @@ function newGame(){
 function showStart(msg){stopAuto();const m=lsGet(SKEY),a=lsGet(AKEY);let best=null;
  for(const x of [a,m]){try{const v=x&&JSON.parse(x);if(v&&v.cities&&v.y>1900&&(!best||v.y>=best.y))best=v;}catch(e){}}
  $("st-cont").hidden=!best;if(best)$("st-cont").textContent="Fortsätt (år "+best.y+", kassa "+fmt(best.cash)+" Mkr)";
- $("st-msg").textContent=msg||"";$("startscreen").classList.add("on");$("startscreen")._best=best;}
+ $("st-msg").textContent=msg||"";$("startscreen").classList.add("on");$("startscreen")._best=best;startTicker();}
+async function startTicker(){const el=$("st-live");if(!el||!GH)return;el.textContent="Hämtar ställningen …";const r=await fetchScores();const L=r.live||[],D=r.rows||[];
+ if(!L.length&&!D.length){el.textContent="Ingen har spelat än. Bli först på topplistan!";return;}
+ el.innerHTML=(L.length?'<b>'+L.length+'</b> '+(L.length===1?"regering spelar":"regeringar spelar")+' just nu. Leder: <b>'+esc(L[0].tag)+'</b> med '+fmt(L[0].score)+' poäng (år '+L[0].y+').':'')+(D.length?'<br>Bäst hittills till 2100: <b>'+esc(D[0].tag)+'</b>, '+fmt(D[0].score)+' poäng.':'');}
 function hideStart(){$("startscreen").classList.remove("on");}
 function initMenus(){
  $("btn-menu").addEventListener("click",openMenu);$("btn-report").addEventListener("click",openReport);
@@ -1224,8 +1228,8 @@ function initMenus(){
  $("mn-quit").addEventListener("click",()=>{const ok=saveNow();closeMenu();showStart(ok?"Spelet är sparat på år "+S.y+". Du kan stänga fliken nu.":"Kunde inte spara i webbläsaren. Använd sparkoden under Ladda sparkod.");});
  $("mn-new").addEventListener("click",()=>{closeMenu();newGame();});
  $("mn-code").addEventListener("click",()=>{closeMenu();openSave();});
- $("st-new").addEventListener("click",newGame);
- $("st-cont").addEventListener("click",()=>{const b=$("startscreen")._best;if(b){loadState(b,"Välkommen tillbaka! Året är "+b.y+".");}hideStart();});
+ $("st-new").addEventListener("click",()=>{const t=$("st-tag").value.trim();if(t)lsSet("elnatet-tag",t.replace(/\s+/g," ").slice(0,24));newGame();});
+ $("st-cont").addEventListener("click",()=>{const t=$("st-tag").value.trim();if(t)lsSet("elnatet-tag",t.replace(/\s+/g," ").slice(0,24));const b=$("startscreen")._best;if(b){loadState(b,"Välkommen tillbaka! Året är "+b.y+".");}hideStart();});
  $("st-load").addEventListener("click",()=>{openSave();});
 }
 function stopAuto(){if(timer){clearInterval(timer);timer=null;}$("btn-auto").textContent="Spela";$("btn-auto").setAttribute("aria-pressed","false");}
@@ -1278,11 +1282,15 @@ function titleFor(sc){return (TITLES.find(t=>sc>=t[0])||TITLES[TITLES.length-1])
 const LKEY="elnatet-norden-topplista";
 const CFG=window.ELNATET_CONFIG||{},GH=!!CFG.scoreUrl,VER=CFG.version||"1.0";
 function deviceId(){let d=lsGet("elnatet-device");if(!d){d="d"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);lsSet("elnatet-device",d);}return d;}
+function myTag(){return (lsGet("elnatet-tag")||"").trim();}
+let lastProg=0;
+async function sendProgress(force){if(!GH||!S||!S.ticket||S.y<=1900)return;const tag=myTag();if(tag.length<2)return;if(!force&&S.y%5!==0)return;if(Date.now()-lastProg<15000&&!force)return;lastProg=Date.now();
+ const sc=scoreParts();try{await fetch(CFG.scoreUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"progress",ticket:S.ticket,tag:tag,y:S.y,score:sc.total,nojd:Math.round(sc.nojd),cash:Math.round(S.cash)})});}catch(e){}}
 async function getTicket(){if(!GH||!S)return;S.ticket=null;S.fromSave=0;try{const r=await fetch(CFG.scoreUrl+"?action=ticket&v="+encodeURIComponent(VER)+"&d="+encodeURIComponent(deviceId()));const j=await r.json();if(j.ok){S.ticket=j.ticket;S.season=j.season;snap();lsSet(AKEY,JSON.stringify(S));}}catch(e){}}
 let DB=null,UID=null;
 (async()=>{try{if(!window.claude||!window.claude.use)return;DB=await window.claude.use("db");const u=await window.claude.use("user");if(u&&u.id)UID=await u.id();}catch(e){DB=null;}})();
 async function fetchScores(){
- if(GH){try{const r=await fetch(CFG.scoreUrl+"?action=top");const j=await r.json();if(j.ok)return {shared:true,season:j.season,rows:j.rows.map(q=>Object.assign({id:"gh_"+q.tag},q))};}catch(e){}return {shared:false,rows:[],error:"Topplistan kunde inte hämtas. Kontrollera internetanslutningen."};}
+ if(GH){try{const r=await fetch(CFG.scoreUrl+"?action=top");const j=await r.json();if(j.ok)return {shared:true,season:j.season,rows:j.rows.map(q=>Object.assign({id:"gh_"+q.tag},q)),live:j.live||[]};}catch(e){}return {shared:false,rows:[],error:"Topplistan kunde inte hämtas. Kontrollera internetanslutningen."};}
  if(DB){try{const snap=await Promise.race([DB.collection("scores").orderBy("score","desc").limit(200).get(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),10000))]);return {shared:true,rows:snap.docs.map(d=>Object.assign({id:d.id},d.data()))};}catch(e){}}
  let rows=[];try{rows=JSON.parse(lsGet(LKEY)||"[]");}catch(e){}rows.sort((a,b)=>b.score-a.score);return {shared:false,rows:rows};}
 async function submitScore(tag,sc){
@@ -1298,12 +1306,21 @@ async function submitScore(tag,sc){
    return {shared:true,row:row,best:prev&&prev.score>row.score?prev.score:row.score};}catch(e){}}
  let rows=[];try{rows=JSON.parse(lsGet(LKEY)||"[]");}catch(e){}rows.push(Object.assign({id:"local"+Date.now()},row));rows.sort((a,b)=>b.score-a.score);lsSet(LKEY,JSON.stringify(rows.slice(0,50)));return {shared:false,row:row};}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let BOARDTAB="live",BOARDDATA=null;
+function liveRows(list){const mine=myTag().toLowerCase();return '<ol class="board">'+list.slice(0,50).map((q,i)=>'<li class="'+(q.tag.toLowerCase()===mine?"me":"")+'"><span class="bn">'+(i+1)+'</span><span class="tg">'+esc(q.tag)+'<small>År '+q.y+' · '+esc(q.title||titleFor(q.score))+(q.ago<90?' · aktiv nyss':'')+'</small><span class="yb"><i style="width:'+Math.round(clamp((q.y-1900)/200,0,1)*100)+'%"></i></span></span><b>'+fmt(q.score)+'</b></li>').join("")+'</ol>';}
+function renderBoard(){const r=BOARDDATA;if(!r)return;
+ document.querySelectorAll("[data-bt]").forEach(b=>b.setAttribute("aria-selected",b.dataset.bt===BOARDTAB?"true":"false"));
+ if(BOARDTAB==="live"){const L=r.live||[];$("bd-src").textContent=GH?"Alla som spelar just nu, sorterade på poäng hittills. Uppdateras var femte spelår.":"Pågående spel syns i spelet på floppyaidev.github.io/elnatet.";
+  $("bd-list").innerHTML=L.length?liveRows(L):'<p class="note">Ingen spelar just nu. Välj ett spelnamn på startskärmen och starta ett nytt spel, så hamnar du här.</p>';return;}
+ renderDone(r);}
 async function openBoard(highlight){
  $("bd-list").innerHTML='<p class="note">Hämtar topplistan …</p>';$("boardmodal").classList.add("on");
- const r=await fetchScores();
+ const r=await fetchScores();BOARDDATA=r;if(!GH)BOARDTAB="done";if(BOARDTAB==="live"){renderBoard();return;}renderDone(r,highlight);}
+function renderDone(r,highlight){
+ document.querySelectorAll("[data-bt]").forEach(b=>b.setAttribute("aria-selected",b.dataset.bt==="done"?"true":"false"));
  $("bd-src").textContent=r.error?r.error:GH?"Gemensam topplista"+(r.season?", "+r.season:"")+". En rad per tag med bästa resultatet.":r.shared?"Gemensam topplista för alla som spelar via spelets länk. En rad per spelare med bästa resultatet.":"Topplistan sparas bara i den här webbläsaren. Logga in på claude.ai och öppna spelets länk för att tävla mot andra.";
  if(!r.rows.length){$("bd-list").innerHTML='<p class="note">Ingen har klarat sig till 2100 än. Bli först!</p>';return;}
- $("bd-list").innerHTML='<ol class="board">'+r.rows.slice(0,50).map((q,i)=>'<li class="'+((highlight&&q.id===highlight)||(UID&&q.id===UID)?"me":"")+'"><span class="rk">'+(i+1)+'</span><span class="tg">'+esc(q.tag||"Okänd")+'<small>'+esc(q.title||titleFor(q.score))+(q.status&&q.status!=="OK"?' · '+esc(q.status.toLowerCase()):'')+'</small></span><b>'+fmt(q.score)+'</b></li>').join("")+'</ol>';}
+ $("bd-list").innerHTML='<ol class="board">'+r.rows.slice(0,50).map((q,i)=>'<li class="'+((highlight&&q.id===highlight)||(UID&&q.id===UID)?"me":"")+'"><span class="bn">'+(i+1)+'</span><span class="tg">'+esc(q.tag||"Okänd")+'<small>'+esc(q.title||titleFor(q.score))+(q.status&&q.status!=="OK"?' · '+esc(q.status.toLowerCase()):'')+'</small></span><b>'+fmt(q.score)+'</b></li>').join("")+'</ol>';}
 let LASTRES=null;
 function openEnd(){
  const sc=scoreParts();S.endShown=1;
@@ -1376,6 +1393,8 @@ function initScore(){
  $("end-board").addEventListener("click",()=>openBoard(UID));$("end-close").addEventListener("click",()=>$("endmodal").classList.remove("on"));
  $("end-new").addEventListener("click",()=>{$("endmodal").classList.remove("on");newGame();});
  $("bd-close").addEventListener("click",()=>$("boardmodal").classList.remove("on"));
+ document.querySelectorAll("[data-bt]").forEach(b=>b.addEventListener("click",()=>{BOARDTAB=b.dataset.bt;renderBoard();}));
+ $("st-tag").value=myTag();$("st-tag").addEventListener("change",()=>{const t=$("st-tag").value.trim().replace(/\s+/g," ").slice(0,24);lsSet("elnatet-tag",t);if(S&&S.ticket)sendProgress(true);});
  $("dip-close").addEventListener("click",()=>$("dipmodal").classList.remove("on"));
  $("mn-board").addEventListener("click",()=>{closeMenu();openBoard(UID);});$("st-board").addEventListener("click",()=>openBoard(UID));
  $("mn-score").addEventListener("click",()=>{closeMenu();if(S.over)openEnd();else{const sc=scoreParts();toast("Om spelet slutade nu: "+fmt(sc.total)+" poäng, "+titleFor(sc.total)+". Topplistan öppnar år 2100.");}});
