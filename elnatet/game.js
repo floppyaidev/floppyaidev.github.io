@@ -594,7 +594,7 @@ function cableAction(node){
  hint("Dra en ny kabel eller välj ett annat verktyg.");snap();render();});
 }
 function segDist(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y;const L=dx*dx+dy*dy||1;let t=((px-a.x)*dx+(py-a.y)*dy)/L;t=clamp(t,0,1);return Math.hypot(px-(a.x+dx*t),py-(a.y+dy*t));}
-function cableAt(px,py){let best=null,bd=12/cam.s;for(const e of S.cables){const a=nodeById(e.a),b=nodeById(e.b);if(!a||!b)continue;const d=segDist(px,py,P(a.lo,a.la),P(b.lo,b.la));if(d<bd){bd=d;best=e;}}return best;}
+function cableAt(px,py,big){let best=null,bd=(big?24:12)/cam.s;for(const e of S.cables){const a=nodeById(e.a),b=nodeById(e.b);if(!a||!b)continue;const d=segDist(px,py,P(a.lo,a.la),P(b.lo,b.la));if(d<bd){bd=d;best=e;}}return best;}
 function nodeAtXY(px,py,r){let best=null,bd=r;for(const n of S.cities.concat(S.subs,S.plants,BORDERS,S.ruins||[],siteNodes())){const q=P(n.lo,n.la);const d=Math.hypot(q.x-px,q.y-py);if(d<bd){bd=d;best=n;}}return best;}
 function hint(m){$("hint").textContent=m;}
 function lifeOf(p){return PL[p.k].life+(p.ext||0);}
@@ -1026,20 +1026,20 @@ function drawHud(now){
 function loop(now){drawMap(now);drawHud(now);requestAnimationFrame(loop);}
 
 /* ---------- Klick, panorering och zoom ---------- */
+let touch=false;
 function onMapClick(sx,sy){
- const w=s2w(sx,sy),px=w.x,py=w.y,u=U(px,py),pr=Math.max(1.2,20/cam.s);
+ const w=s2w(sx,sy),px=w.x,py=w.y,u=U(px,py),pr=Math.max(1.2,(touch?32:20)/cam.s);
  if(px<0||py<0||px>W||py>H)return;
  if(mode==="info"){
-  const n=nodeAtXY(px,py,pr);
+  let n=nodeAtXY(px,py,pr);const ce=cableAt(px,py,touch);if(n&&ce){const q=P(n.lo,n.la),dn=Math.hypot(q.x-px,q.y-py),a=nodeById(ce.a),b=nodeById(ce.b),dc=segDist(px,py,P(a.lo,a.la),P(b.lo,b.la));if(dn>(touch?14:9)/cam.s&&dc<dn*0.5)n=null;}
   if(n){sel={kind:n.site?"site":n.ruin?"ruin":BORDERS.includes(n)?"border":n.pop!==undefined?"city":n.k?"plant":"sub",id:n.id};}
-  else{const e=cableAt(px,py);sel=e?{kind:"cable",id:e.id}:null;}
+  else{const e=ce;sel=e?{kind:"cable",id:e.id}:null;}
   renderPanel();return;
  }
  if(mode==="build"){build($("b-k").value,u.lo,u.la);return;}
  if(mode==="sub"){buildSub(u.lo,u.la);return;}
  if(mode==="cable"){const n=nodeAtXY(px,py,pr);if(n)cableAction(n);else{pend=null;hint("Klicka på en stad, ställverk, kraftverk eller gränsstation.");render();}return;}
- if(mode==="up"){const e=cableAt(px,py);if(!e){toast("Klicka på en kabel.");return;}const c=e.cost*0.6;if(c>S.cash){toast("För lite kassa. Förstärkningen kostar "+fmt(c)+" Mkr.");return;}
-  confirmOr("Förstärka ledningen?",'<table class="ct"><tr><td>Kostnad</td><td><b>'+fmt(c)+' Mkr</b></td></tr><tr><td>Kapacitet</td><td>'+fmt(e.cap)+' till '+fmt(Math.round(e.cap*1.3))+' MW</td></tr><tr><td>Klar</td><td>direkt</td></tr></table>',"Förstärk för "+fmt(c)+" Mkr",()=>{if(c>S.cash){toast("För lite kassa.");return;}S.cash-=c;e.cap=Math.round(e.cap*1.3);toast("Kabeln förstärkt till "+e.cap+" MW.");snap();render();});return;}
+ if(mode==="up"){const e=cableAt(px,py,touch);if(!e){toast("Tryck på en ledning. Du kan också välja Info, trycka på en stad och förstärka dess ledningar där.");return;}upgCable(e);return;}
  if(mode==="rm"){const n=nodeAtXY(px,py,pr);
   if(n&&n.ruin){if(n.clear)toast("Platsen är redan sanerad.");else if(n.san)toast("Saneringen pågår, "+n.left+" år kvar.");else startSanering(n);return;}
   if(n&&n.k&&n.priv){toast("Kraftverket ägs av ett privat bolag och kan inte rivas.");return;}
@@ -1047,20 +1047,20 @@ function onMapClick(sx,sy){
    confirmOr("Riva "+PL[n.k].n.toLowerCase()+"et?",'<table class="ct"><tr><td>Rivning och sanering</td><td><b>'+fmt(ri.c)+' Mkr</b></td></tr><tr><td>Tid</td><td>'+ri.t+' år</td></tr>'+(n.k==="karn"?'<tr><td>Slutförvar</td><td>'+fmt(n.mw*2)+' Mkr, betalas ur kärnavfallsfonden</td></tr>':'')+'</table><p class="note">Kraftverket slutar producera direkt. Ledningarna finns kvar, så när platsen är sanerad kan du bygga nytt här.</p>',"Riv för "+fmt(ri.c)+" Mkr",()=>{
     if(ri.c>S.cash){toast("För lite kassa.");return;}S.cash-=ri.c;if(n.k==="karn")decom(n);toRuin(n,"Revs "+S.y+".",true);S.log.unshift(S.y+": Rivningen av "+PL[n.k].n.toLowerCase()+"et har börjat. Klar om "+ri.t+" år.");snap();render();});return;}
   else if(n&&S.subs.includes(n)){S.subs=S.subs.filter(s=>s.id!==n.id);S.cables=S.cables.filter(e=>e.a!==n.id&&e.b!==n.id);toast("Ställverket revs.");}
-  else{const e=cableAt(px,py);if(e){S.cables=S.cables.filter(q=>q.id!==e.id);S.cash+=e.cost*0.3;toast("Kabeln revs.");}else toast("Inget att riva där.");}
+  else{const e=cableAt(px,py,touch);if(e){S.cables=S.cables.filter(q=>q.id!==e.id);S.cash+=e.cost*0.3;toast("Kabeln revs.");}else toast("Inget att riva där.");}
   snap();render();return;}
 }
 function initPointer(){
  const cv=$("cv"),ptrs=new Map();let drag=null,pinch=null,moved=0;
  const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
  cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId);}catch(_){}const p=pos(e);ptrs.set(e.pointerId,p);
-  if(ptrs.size===1){drag={x:p.x,y:p.y,cx:cam.x,cy:cam.y};moved=0;}
+  if(ptrs.size===1){drag={x:p.x,y:p.y,cx:cam.x,cy:cam.y};moved=0;touch=e.pointerType==="touch"||e.pointerType==="pen";}
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:cam.s};drag=null;moved=99;}});
  cv.addEventListener("pointermove",e=>{const p=pos(e);mouse=s2w(p.x,p.y);if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,p);
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;zoomAt((a.x+b.x)/2,(a.y+b.y)/2,(pinch.s*d/pinch.d)/cam.s);}
-  else if(drag){const dx=p.x-drag.x,dy=p.y-drag.y;moved=Math.max(moved,Math.hypot(dx,dy));if(moved>6){cam.x=drag.cx-dx/cam.s;cam.y=drag.cy-dy/cam.s;clampCam();cv.style.cursor="grabbing";}}});
+  else if(drag){const dx=p.x-drag.x,dy=p.y-drag.y;moved=Math.max(moved,Math.hypot(dx,dy));if(moved>(touch?14:6)){cam.x=drag.cx-dx/cam.s;cam.y=drag.cy-dy/cam.s;clampCam();cv.style.cursor="grabbing";}}});
  const up=e=>{const p=pos(e);const wasDrag=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;cv.style.cursor="";
-  if(wasDrag&&moved<=6&&e.type==="pointerup")onMapClick(p.x,p.y);drag=null;};
+  if(wasDrag&&moved<=(touch?14:6)&&e.type==="pointerup")onMapClick(p.x,p.y);drag=null;};
  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
  cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*0.0015));},{passive:false});
 }
@@ -1073,7 +1073,18 @@ function renderBar(){
  const n=S.nojd??60;const el=$("k-nojd");el.textContent=n+" %";el.className=n>66?"good":n>33?"warn":"bad";
  $("b-inc").textContent=fmt(S.stateInc||0);
 }
-function renderPanel(){
+function renderPanel(){renderPanel0();if(sel&&["city","plant","sub","site"].includes(sel.kind))$("panel").insertAdjacentHTML("beforeend",linesHtml(sel.id));}
+function cName(id){const n=nodeById(id);return n?(n.n||(n.k?PL[n.k].n:id)):id;}
+function linesHtml(id){const L=S.cables.filter(e=>e.a===id||e.b===id);const P2=S.proj.filter(q=>q.t==="cable"&&(q.a===id||q.b===id));
+ let h='<div class="lines"><h3>Ledningar härifrån</h3>';
+ if(!L.length&&!P2.length)h+='<p class="note">Inga ännu.</p>';
+ L.forEach(e=>{const o=e.a===id?e.b:e.a,u=e.cap?Math.round(Math.abs(e.f||0)/e.cap*100):0;h+='<div class="ln"><span>'+CT[e.t].n.split(" ")[0]+' till '+esc(cName(o))+'<small>'+fmt(e.cap)+' MW · <b class="'+(u<60?"good":u<90?"warn":"bad")+'">'+u+' %</b></small></span><button class="sec" data-act="cupg" data-e="'+e.id+'">Förstärk '+fmt(e.cost*0.6)+' Mkr</button></div>';});
+ P2.forEach(q=>{const o=q.a===id?q.b:q.a;h+='<div class="ln"><span>'+CT[q.ct].n.split(" ")[0]+' till '+esc(cName(o))+'<small>byggs, klar om '+q.left+' år</small></span></div>';});
+ return h+'<button data-act="cfrom" data-n="'+id+'">Dra ny ledning härifrån</button></div>';}
+function upgCable(e){const c=e.cost*0.6;if(c>S.cash){toast("För lite kassa. Förstärkningen kostar "+fmt(c)+" Mkr.");return;}
+ confirmOr("Förstärka ledningen?",'<p>'+esc(cName(e.a))+' till '+esc(cName(e.b))+'</p><table class="ct"><tr><td>Kostnad</td><td><b>'+fmt(c)+' Mkr</b></td></tr><tr><td>Kapacitet</td><td>'+fmt(e.cap)+' till '+fmt(Math.round(e.cap*1.3))+' MW</td></tr><tr><td>Klar</td><td>direkt</td></tr></table>',"Förstärk för "+fmt(c)+" Mkr",()=>{if(c>S.cash){toast("För lite kassa.");return;}S.cash-=c;e.cap=Math.round(e.cap*1.3);toast("Ledningen förstärkt till "+e.cap+" MW.");snap();render();});}
+function setMode(m){mode=m;pend=null;const H_={build:"Klicka på en plats för kraftverket. Kostnaden för vald typ och storlek står under Bygga.",sub:"Klicka på land för ett ställverk. Det kostar 20 Mkr och tar ett år.",cable:"Klicka på två noder för att dra en kabel.",up:"Klicka på en kabel för att förstärka den.",rm:"Klicka på en anläggning eller kabel för att riva den.",info:"Klicka på städer, kraftverk, kablar eller gränser för info."};hint(H_[mode]);render();}
+function renderPanel0(){
  const P_=$("panel");
  if(!sel){P_.innerHTML='<h2>Info</h2><p class="note">Klicka på en stad, ett kraftverk, ett ställverk, en kabel eller en gräns för detaljer.</p>';return;}
  if(sel.kind==="city"){const c=S.cities.find(q=>q.id===sel.id);if(!c){sel=null;renderPanel();return;}const pr=S.cityP[c.id]||0;
@@ -1088,7 +1099,7 @@ function renderPanel(){
  if(sel.kind==="border"){const b=BORDERS.find(q=>q.id===sel.id);P_.innerHTML='<h2>'+b.n+'</h2>'+(b.open&&S.y<b.open?'<p class="warn">Gränsen är stängd för elhandel till '+b.open+'.</p>':'')+'<p>Grannens elpris: '+fmt(S.nbP[b.id]||b.base,1)+' öre/kWh</p><p>Leveransavtal: '+(hasCtr(b.id)?CONTRACT[b.id].mw+' MW (tecknat)'+ctrInfo(b.id):CONTRACT[b.id].mw?'inget tecknat':'inget')+'</p>'+(hasCtr(b.id)?'<button class="sec" data-act="ctrstop" data-b="'+b.id+'">Säg upp avtalet (engångsvite '+fmt(CONTRACT[b.id].mw*0.5)+' Mkr)</button>':'')+'<p class="note">Utan avtal säljer du bara när grannens pris är högre än ditt. Med avtal måste du leverera den avtalade mängden.</p>';return;}
  if(sel.kind==="cable"){const e=S.cables.find(q=>q.id===sel.id);if(!e){sel=null;renderPanel();return;}
   const u=e.cap?Math.round(Math.abs(e.f||0)/e.cap*100):0;
-  P_.innerHTML='<h2>'+CT[e.t].n+'</h2><p>Kapacitet: '+fmt(e.cap)+' MW</p><p>Belastning: <b class="'+(u<60?"good":u<90?"warn":"bad")+'">'+u+' %</b></p><p class="note">'+CT[e.t].d+'</p><p class="note">Vid full belastning blir kabeln en flaskhals. Förstärk den med verktyget Förstärk.</p>';return;}
+  P_.innerHTML='<h2>'+CT[e.t].n+'</h2><p>Kapacitet: '+fmt(e.cap)+' MW</p><p>Belastning: <b class="'+(u<60?"good":u<90?"warn":"bad")+'">'+u+' %</b></p><p class="note">'+CT[e.t].d+'</p><p class="note">Vid full belastning blir kabeln en flaskhals. Förstärk den här eller med verktyget Förstärk.</p><button data-act="cupg" data-e="'+e.id+'">Förstärk för '+fmt(e.cost*0.6)+' Mkr (+30 %)</button>';return;}
 }
 function saleValue(p){const q=PL[p.k],left=Math.max(0,p.built+lifeOf(p)-S.y),fixed=p.capex*(0.02+1/q.life);return Math.max(p.capex*0.1,p.capex*left/q.life*0.6+5*Math.max(0,(p.rev||0)-fixed));}
 function ctrInfo(id){const q=S.ctrDel&&S.ctrDel[id];if(!q)return "";const tot=q.own+q.other,short=Math.max(0,q.need-tot);
@@ -1101,7 +1112,7 @@ function plantButtons(p){if(p.priv)return '<p>Bolagets resultat förra året: <b
  if(S.dereg)h+='<button class="sec" data-act="sell">Sälj till privat bolag för '+fmt(saleValue(p))+' Mkr</button>';
  if(!p.ext)h+='<button class="sec" data-act="ext">Livstidsförläng +'+Math.round(q.life/2)+' år för '+fmt(p.capex*0.35)+' Mkr</button>';
  return h+'</div>';}
-function panelAct(e){const b=e.target.closest("[data-act]");if(b&&b.dataset.act==="san"){const r=(S.ruins||[]).find(q=>q.id===b.dataset.r);if(r)startSanering(r);return;}if(b&&b.dataset.act==="ctrstop"){const id=b.dataset.b,c=CONTRACT[id].mw*0.5;S.cash-=c;S.ctr[id]=0;S.rykte-=2;S.log.unshift(S.y+": Avtalet med "+CTRT[id]+" sades upp. Vite "+fmt(c)+" Mkr.");toast("Avtalet är uppsagt.");snap();render();return;}if(!b||!sel||sel.kind!=="plant")return;const p=S.plants.find(q=>q.id===sel.id);if(!p)return;
+function panelAct(e){const b=e.target.closest("[data-act]");if(b&&b.dataset.act==="cupg"){const ce=S.cables.find(q=>q.id===b.dataset.e);if(ce)upgCable(ce);return;}if(b&&b.dataset.act==="cfrom"){const n=nodeById(b.dataset.n);setMode("cable");if(n){cableAction(n);hint("Tryck på andra änden av ledningen: ett ställverk, kraftverk, en stad eller ett bygge.");toast("Tryck nu på andra änden av ledningen på kartan.");}const cv=$("cv"),r=cv.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)cv.scrollIntoView({block:"center"});return;}if(b&&b.dataset.act==="san"){const r=(S.ruins||[]).find(q=>q.id===b.dataset.r);if(r)startSanering(r);return;}if(b&&b.dataset.act==="ctrstop"){const id=b.dataset.b,c=CONTRACT[id].mw*0.5;S.cash-=c;S.ctr[id]=0;S.rykte-=2;S.log.unshift(S.y+": Avtalet med "+CTRT[id]+" sades upp. Vite "+fmt(c)+" Mkr.");toast("Avtalet är uppsagt.");snap();render();return;}if(!b||!sel||sel.kind!=="plant")return;const p=S.plants.find(q=>q.id===sel.id);if(!p)return;
  if(b.dataset.act==="upg"){const c=upgCost(p);if(c>S.cash){toast("För lite kassa. Uppgraderingen kostar "+fmt(c)+" Mkr.");return;}S.cash-=c;S.proj.push({t:"upg",pid:p.id,add:Math.round(p.mw*0.5),cost:c,left:1});toast("Uppgraderingen startar. Klar nästa år.");}
  if(b.dataset.act==="sell"){const v=saleValue(p);ask("Sälja "+PL[p.k].n.toLowerCase()+"?","Ett privat bolag köper kraftverket för "+fmt(v)+" Mkr. Det fortsätter leverera el, men intäkterna och kostnaderna blir bolagets. Du kan inte köpa tillbaka det.",[{l:"Sälj för "+fmt(v)+" Mkr",f:()=>{S.cash+=v;yrAdd("bid",v);p.priv=S.y;S.log.unshift(S.y+": "+PL[p.k].n+" såldes till ett privat bolag för "+fmt(v)+" Mkr.");snap();render();}},{l:"Avbryt",f:()=>{}}]);return;}
  if(p.priv)return;
@@ -1422,7 +1433,7 @@ initPointer();
 $("panel").addEventListener("click",panelAct);
 $("btn-night").addEventListener("click",()=>{night=!night;$("btn-night").setAttribute("aria-pressed",night?"true":"false");});
 $("btn-home").addEventListener("click",homeView);
-document.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.m;pend=null;const H_={build:"Klicka på en plats för kraftverket. Kostnaden för vald typ och storlek står under Bygga.",sub:"Klicka på land för ett ställverk. Det kostar 20 Mkr och tar ett år.",cable:"Klicka på två noder för att dra en kabel.",up:"Klicka på en kabel för att förstärka den.",rm:"Klicka på en anläggning eller kabel för att riva den.",info:"Klicka på städer, kraftverk, kablar eller gränser för info."};hint(H_[mode]);render();}));
+document.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
 $("btn-next").addEventListener("click",()=>{stopAuto();nextYear();});
 $("btn-auto").addEventListener("click",toggleAuto);
 $("btn-music").addEventListener("click",toggleMusic);
@@ -1445,5 +1456,5 @@ function boot(d){if(d&&d.cities){start(d);return;}let v=null;try{v=JSON.parse(ls
 if(window.claude&&window.claude.hot&&window.claude.hot.ready){window.claude.hot.ready(boot);}
 else{boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});}
 requestAnimationFrame(loop);
-if(!GH||CFG.debug)window.__elnat={cable:(a,b)=>{pend=null;cableAction(nodeById(a));cableAction(nodeById(b));},state:()=>S,next:()=>nextYear(),cam:cam,render:()=>render()};
+if(!GH||CFG.debug)window.__elnat={cable:(a,b)=>{pend=null;cableAction(nodeById(a));cableAction(nodeById(b));},state:()=>S,next:()=>nextYear(),cam:cam,render:()=>render(),focus:(id,f)=>{const n=nodeById(id),p=P(n.lo,n.la);cam.x=p.x;cam.y=p.y;cam.s*=f;clampCam();},scr:id=>{const n=nodeById(id),p=P(n.lo,n.la),q=w2s(p.x,p.y);return [q.x,q.y];}};
 })();
