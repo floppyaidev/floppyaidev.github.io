@@ -81,9 +81,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #startscreen{background:radial-gradient(ellipse at 30% 20%,rgba(31,111,139,.92),rgba(10,18,30,.96));z-index:25}
 .card.start{text-align:left;padding:24px}.start h1{font-size:44px;margin:0;letter-spacing:-.5px}.start .sub{margin:0 0 12px;color:var(--mute);font-size:16px}.start .kick{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--acc)}
 #savemodal{z-index:26}
+.btabs{display:flex;gap:6px;margin:8px 0 2px}.btabs button[aria-selected="true"]{background:var(--acc);color:#fff}
+.yb{display:block;height:4px;background:var(--line);border-radius:2px;margin-top:4px;overflow:hidden}.yb i{display:block;height:100%;background:var(--good)}
+.live{background:var(--bg);border-radius:8px;padding:8px;margin:8px 0 0}.live:empty{display:none}
 .valbox{background:var(--bg);border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px}
-.board{list-style:none;margin:8px 0 0;padding:0}.board li{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}.board li:nth-child(-n+3) .rk{color:#b8923a;font-size:18px}
-.board .rk{font-weight:800;text-align:center;font-variant-numeric:tabular-nums}.board .tg{font-weight:600}.board small{display:block;font-weight:400;color:var(--mute);font-size:12px}.board b{font-variant-numeric:tabular-nums}.board li.me{background:rgba(31,111,139,.12);border-radius:6px}
+.board{list-style:none;margin:8px 0 0;padding:0}.board li{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}.board li:nth-child(-n+3) .bn{color:#b8923a;font-size:18px}
+.board .bn{font-weight:800;text-align:center;font-variant-numeric:tabular-nums;align-self:center}.board .tg{font-weight:600;display:block;min-width:0}.board small{display:block;font-weight:400;color:var(--mute);font-size:12px}.board b{font-variant-numeric:tabular-nums}.board li.me{background:rgba(31,111,139,.12);border-radius:6px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:27}
 #modal.on{display:flex}
 #modal .card{max-width:520px;width:100%}
@@ -184,6 +187,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div id="startscreen" class="ov" role="dialog" aria-modal="true" aria-labelledby="st-t"><div class="card start">
 <p class="kick">Ett spel om el, nät och politik</p><h1 id="st-t">Elnätet</h1><p class="sub">Norden 1900–2100</p>
 <p>Bygg kraftverk, dra ledningar och håll ljuset tänt i hela landet. Följ elpriset, möt politiska beslut och se till att kassan går ihop i 200 år.</p>
+<label for="st-tag" class="note" style="display:block;margin-top:6px">Ditt spelnamn på topplistan</label>
+<input id="st-tag" maxlength="24" autocomplete="nickname" placeholder="Till exempel Elkungen" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
+<p class="note live" id="st-live" role="status"></p>
 <div class="opts"><button id="st-cont" hidden>Fortsätt</button><button id="st-new" class="sec">Nytt spel</button><button id="st-load" class="sec">Ladda från sparkod</button><button id="st-board" class="sec">Topplista: Sveriges bästa regering</button></div>
 <p class="note" id="st-msg"></p>
 <details><summary>Så spelar du</summary><ul class="note"><li>Välj <b>Kraftverk</b> och tryck på kartan. Kostnaden visas innan du bygger.</li><li>Dra <b>ledningar</b> från kraftverk till städer. Stamnät går via ställverk.</li><li>Tryck <b>Nästa år</b>. Läs årsrapporten och prognosen.</li><li>Håll frekvensen nära 50 Hz och städerna tända och nöjda.</li></ul></details>
@@ -194,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <input id="end-tag" maxlength="24" autocomplete="nickname" placeholder="Till exempel Elkungen" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
 <div class="opts"><button id="end-send">Skicka till topplistan</button><button id="end-dip" class="sec" hidden>Ladda ned diplom</button><button id="end-board" class="sec">Visa topplistan</button><button id="end-new" class="sec">Spela igen</button><button id="end-close" class="sec">Stäng</button></div>
 <p class="note" id="end-res" role="status"></p></div></div>
-<div id="boardmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="bd-t"><div class="card"><div class="rh"><h2 id="bd-t">Sveriges bästa regering</h2><button class="sec" id="bd-close">Stäng</button></div><p class="note" id="bd-src"></p><div id="bd-list"></div></div></div>
+<div id="boardmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="bd-t"><div class="card"><div class="rh"><h2 id="bd-t">Sveriges bästa regering</h2><button class="sec" id="bd-close">Stäng</button></div><div class="btabs" role="tablist"><button class="sec" data-bt="live" role="tab" aria-selected="true">Pågår nu</button><button class="sec" data-bt="done" role="tab" aria-selected="false">Klara 2100</button></div><p class="note" id="bd-src"></p><div id="bd-list"></div></div></div>
 <div id="dipmodal" class="ov" role="dialog" aria-modal="true" aria-labelledby="dip-t"><div class="card big"><div class="rh"><h2 id="dip-t">Ditt diplom</h2><button class="sec" id="dip-close">Stäng</button></div><img id="dip-img" alt="Diplom med din tag, placering och poäng" style="width:100%;border-radius:6px;margin-top:8px;box-shadow:0 4px 18px rgba(0,0,0,.25)"><div class="opts"><button id="dip-save">Spara diplomet</button></div><p class="note" id="dip-hint"></p></div></div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
