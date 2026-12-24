@@ -11,7 +11,7 @@ video,img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover
 .off #dark{opacity:.93}
 #bar{position:absolute;left:0;right:0;bottom:14px;text-align:center;transition:opacity .5s}
 .idle #bar{opacity:0;pointer-events:none}
-button{min-width:118px;min-height:52px;margin:0 5px;padding:0 20px;border:0;border-radius:26px;background:rgba(90,13,24,.88);color:#fff3dc;font:inherit}
+button{min-width:100px;min-height:52px;margin:4px 5px;padding:0 17px;border:0;border-radius:26px;background:rgba(90,13,24,.88);color:#fff3dc;font:inherit}
 button.on{background:#f0c25e;color:#35080e}
 </style>
 </head>
@@ -20,23 +20,38 @@ button.on{background:#f0c25e;color:#35080e}
 <video id="v" loop muted autoplay playsinline preload="auto" poster="anglaspel-anglar.jpg"></video>
 <div id="dark"></div>
 <div id="bar">
-<button id="anglar">Änglar</button><button id="bloss">Tomtebloss</button><button id="ljud">Ljud av</button><button id="slack">Släck</button>
+<button id="anglar">Änglar</button><button id="bloss">Tomtebloss</button><button id="rum">Fönster och stjärna</button><button id="ljud">Ljud av</button><button id="bild">Bild: fin</button><button id="slack">Släck</button>
 </div>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},v=$('v'),b=document.body,cur='',on=true,t;
-function mark(){ $('anglar').className=cur==='anglar'?'on':'';$('bloss').className=cur==='bloss'?'on':'';$('ljud').className=v.muted?'':'on';$('ljud').textContent=v.muted?'Ljud av':'Ljud på';$('slack').textContent=on?'Släck':'Tänd'}
+var $=function(i){return document.getElementById(i)},v=$('v'),b=document.body,cur='',ren=false,snabb=false,seen=0,on=true,t;
+function mark(){ $('anglar').className=cur==='anglar'?'on':'';$('bloss').className=cur==='bloss'?'on':'';$('rum').className=ren?'':'on';$('bild').className=snabb?'on':'';$('bild').textContent=snabb?'Bild: snabb':'Bild: fin';$('ljud').className=v.muted?'':'on';$('ljud').textContent=v.muted?'Ljud av':'Ljud på';$('slack').textContent=on?'Släck':'Tänd'}
 function play(){var p=v.play();if(p&&p['catch'])p['catch'](function(){v.muted=true;mark();var q=v.play();if(q&&q['catch'])q['catch'](function(){})})}
-function set(n){if(n!==cur){cur=n;v.poster='anglaspel-'+n+'.jpg';v.src='anglaspel-'+n+'.mp4'}on=true;b.classList.remove('off');play();mark();try{localStorage.setItem('anglaspel-platta',n)}catch(e){}}
+function set(n,r,q){if(q===undefined)q=snabb;if(n!==cur||r!==ren||q!==snabb){
+ /* filmerna är lika långa och i takt, så man kan byta mitt i ett varv */
+ var pos=cur?v.currentTime:0,f='anglaspel-'+n+(r?'-ren':'');cur=n;ren=r;snabb=q;seen=0;
+ v.onloadedmetadata=function(){v.onloadedmetadata=null;if(pos>.1)try{v.currentTime=pos}catch(e){}};
+ v.poster=f+'.jpg';v.src=f+(q?'-snabb':'')+'.mp4'}
+ on=true;b.classList.remove('off');play();mark();try{localStorage.setItem('anglaspel-platta',n+(r?'-ren':''))}catch(e){}}
 function wake(){b.classList.remove('idle');clearTimeout(t);t=setTimeout(function(){b.classList.add('idle')},6000)}
-$('anglar').onclick=function(){set('anglar')};
-$('bloss').onclick=function(){set('bloss')};
+$('anglar').onclick=function(){set('anglar',ren)};
+$('bloss').onclick=function(){set('bloss',ren)};
+$('bild').onclick=function(){keep(!snabb);set(cur,ren,!snabb)};
+function keep(q){try{localStorage.setItem('anglaspel-bild',q?'snabb':'fin')}catch(e){}}
+$('rum').onclick=function(){set(cur,!ren)};
 $('ljud').onclick=function(){v.muted=!v.muted;if(!v.muted)v.volume=.7;play();mark()};
 $('slack').onclick=function(){on=!on;b.classList.toggle('off',!on);if(on)play();else setTimeout(function(){if(!on)v.pause()},900);mark()};
 document.addEventListener('click',wake,true);
 document.addEventListener('visibilitychange',function(){if(document.hidden)v.pause();else if(on)play()});
-var s=location.hash.slice(1);if(s!=='anglar'&&s!=='bloss'){try{s=localStorage.getItem('anglaspel-platta')}catch(e){}}
-set(s==='bloss'?'bloss':'anglar');wake();
+/* #anglar, #bloss, #anglar-ren eller #bloss-ren i adressen väljer läge */
+var ok=/^(anglar|bloss)(-ren)?$/,s=location.hash.slice(1);if(!ok.test(s)){try{s=localStorage.getItem('anglaspel-platta')||''}catch(e){s=''}}
+/* gamla eller svaga plattor (Android 8 och äldre, högst två kärnor) börjar med den lätta filmen */
+var a=/Android (\d+)/.exec(navigator.userAgent),q=!!a&&+a[1]<=8||(navigator.hardwareConcurrency||4)<=2,val=null;
+try{val=localStorage.getItem('anglaspel-bild')}catch(e){}if(val)q=val==='snabb';
+var m=ok.exec(s)||[0,'anglar'];set(m[1],!!m[2],q);
+/* tappar den fina filmen många bilder byts den automatiskt till den lätta */
+var ld=0,lt=0;setInterval(function(){if(snabb||v.paused||val==='fin'||!v.getVideoPlaybackQuality)return;var k=v.getVideoPlaybackQuality(),d=k.droppedVideoFrames-ld,n=k.totalVideoFrames-lt;ld=k.droppedVideoFrames;lt=k.totalVideoFrames;if(d<0||n<=0)return;seen=d/n>.2?seen+1:0;if(seen>=2)set(cur,ren,true)},3000);
+wake();
 })();
 </script>
 </body>
