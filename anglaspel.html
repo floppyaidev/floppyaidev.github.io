@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Virtuellt änglaspel</title>
-<meta name="claude:search" content="Ett interaktivt änglaspel i 3D på svenska. Man tänder ljusen, propellern snurrar och små stavar plingar mot klockorna. Figurer, metall, ljus, låga och rum går att byta, och spelet kan spela julmelodier. Ljusen kan bli sprakande tomtebloss. Mörkt julrum med tapet, snöfönster där en släde ibland susar förbi och adventsstjärna. Även kallat angel chime, änglaklockor, julpynt, julleksak.">
+<meta name="claude:search" content="Ett interaktivt änglaspel i 3D på svenska och engelska. Man tänder ljusen, propellern snurrar och små stavar plingar mot klockorna. Figurer, metall, ljus, låga och rum går att byta, och spelet kan spela julmelodier. Ljusen kan bli sprakande tomtebloss. Mörkt julrum med tapet, snöfönster där en släde ibland susar förbi och adventsstjärna. Även kallat angel chime, änglaklockor, julpynt, julleksak.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Figtree:wght@400;600&display=swap">
 <style>
@@ -26,12 +26,14 @@ button[aria-pressed=true],button.go{background:var(--brass);color:#35080e;font-w
 h1{position:absolute;left:18px;top:12px;margin:0;font:400 34px/1.05 "Berkshire Swash",Georgia,serif;z-index:2;pointer-events:none;text-shadow:0 2px 10px #000a}
 #tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:8px 16px;border-radius:20px;background:#1a0a08cc;text-align:center;z-index:2;pointer-events:none;transition:opacity .5s}
 #tip.off{opacity:0}
+#lang{position:absolute;right:12px;top:10px;z-index:3;background:#3a0a12d9;font-size:15px}
 #show{position:absolute;right:14px;bottom:14px;z-index:3;opacity:.55}
 [hidden]{display:none!important}
 </style>
 <main id="stage">
   <h1 id="ttl">Änglaspel</h1>
   <p id="tip" role="status">Dukar fram änglaspelet …</p>
+  <button id="lang">English</button>
   <button id="show" hidden>Visa knapparna</button>
 </main>
 <style>
@@ -77,6 +79,15 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--brass);disp
 {
 const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,R=Math.random;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* språk: #sv eller #en i adressen, annars senaste valet, annars webbläsarens språk */
+const EN={"Änglaspel": "Angel chimes", "Dukar fram änglaspelet …": "Setting up the angel chimes …", "Visa knapparna": "Show buttons", "Tänd alla": "Light all", "Blås ut": "Blow out", "Ljud av": "Sound off", "Ljud på": "Sound on", "Pyssla": "Tinker", "Stäng": "Close", "Ljusen": "Candles", "Fart": "Speed", "Stilla kväll": "Quiet evening", "Raketbränsle": "Rocket fuel", "I rummet": "In the room", "Överraska mig": "Surprise me", "Stämningsläge": "Cosy mode", "Börja om": "Start over", "pling och": "chimes and", "varv hittills": "turns so far", "Vänster bak": "Back left", "Höger bak": "Back right", "Vänster fram": "Front left", "Höger fram": "Front right", "Figurer": "Figures", "Änglar": "Angels", "Tomtar": "Santas", "Renar": "Reindeer", "Älgar": "Moose", "Flygande grisar": "Flying pigs", "Blandat": "Mixed", "På toppen": "On top", "Samma figur": "Same figure", "Stjärna": "Star", "Gran": "Christmas tree", "Hjärta": "Heart", "Klockorna spelar": "The bells play", "Pling": "Chimes", "Stilla natt": "Silent Night", "Material": "Material", "Mässing": "Brass", "Koppar": "Copper", "Silver": "Silver", "Pepparkaka": "Gingerbread", "Regnbåge": "Rainbow", "Stearin": "Wax", "Vita": "White", "Röda": "Red", "Gröna": "Green", "Polkagris": "Candy cane", "Låga": "Flame", "Vanlig": "Normal", "Blå": "Blue", "Grön": "Green", "Trolleri": "Magic", "Tomtebloss": "Sparklers", "Tapet och duk": "Wallpaper and tablecloth", "Salongen": "The parlour", "Röda stugan": "The red cottage", "Midnatt": "Midnight", "Pepparkakshuset": "Gingerbread house", "Taklampa": "Ceiling light", "Fönster": "Window", "Adventsstjärna": "Advent star", "Snö inomhus": "Indoor snow", "Trollstoft": "Fairy dust", "Rubrik": "Title", "Levande klang": "Lifelike chimes", "3D-biblioteket kunde inte laddas. Prova att ladda om sidan.": "The 3D library could not be loaded. Try reloading the page.", "Din webbläsare kan inte visa 3D (WebGL).": "Your browser cannot show 3D (WebGL).", "Nytt ljus i hållaren.": "A new candle in the holder.", "Tänd ett ljus så börjar det spela.": "Light a candle and the music starts.", "Slå på ljudet för att höra melodin.": "Turn on the sound to hear the tune.", "Tryck var som helst i rummet för att trolla.": "Tap anywhere in the room to do magic.", "Tänd ljusen så sprakar det.": "Light them and watch the sparks fly.", "Det finns inget att blåsa ut.": "There is nothing to blow out.", "Oj, den lyfter! Sänk farten så landar den.": "Whoa, it is taking off! Lower the speed to land it.", "Mjuk landning.": "Soft landing.", "Ett ljus har brunnit ner. Tryck på det för att sätta i ett nytt.": "A candle has burned down. Tap it to put in a new one.", "Tryck på ljusen för att tända dem. Dra i propellern för att snurra.": "Tap the candles to light them. Drag the propeller to spin it.", "Änglaspel i 3D. Ljusen kan även tändas med knapparna.": "Angel chimes in 3D. The candles can also be lit with the buttons.", "Inställningar": "Settings", "Virtuellt änglaspel": "Virtual angel chimes"};
+let lang='sv';const tr=t=>lang==='en'&&EN[t]||t;
+const put=(e,t)=>{e.textContent=tr(t);e.firstChild.sv=t};
+function setLang(l,keep){lang=l;document.documentElement.lang=l;document.title=tr('Virtuellt änglaspel');$('lang').textContent=l==='en'?'Svenska':'English';$('lang').lang=l==='en'?'sv':'en';$('ui').setAttribute('aria-label',tr('Inställningar'));
+ for(const root of[$('stage'),$('ui')]){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const k=n.sv||n.data.trim();if(!n.sv&&!EN[k])continue;if(!n.sv){n.sv=k;n.pre=/^\s/.test(n.data)?' ':'';n.post=/\s$/.test(n.data)?' ':''}n.data=(n.pre||'')+tr(k)+(n.post||'')}}
+ const c=document.querySelector('#stage canvas');if(c)c.setAttribute('aria-label',tr('Änglaspel i 3D. Ljusen kan även tändas med knapparna.'));
+ if(keep)try{localStorage.setItem('anglaspel-sprak',l)}catch(e){}}
+const hashLang=()=>(/^#(sv|en)$/.exec(location.hash)||[])[1];
 const START={fig:'anglar',top:'samma',metal:'massing',wax:'vita',flame:'varm',room:'salong',tune:'pling',heat:1,snow:false,lamp:false,star:true,fonster:true,stjarna:true,stoft:false,title:true,live:true,lit:[1,0,0,0]};
 const OPT={
  fig:['Figurer',{anglar:'Änglar',tomtar:'Tomtar',renar:'Renar',algar:'Älgar',grisar:'Flygande grisar',blandat:'Blandat'}],
@@ -91,7 +102,7 @@ let S={...START,lit:calm?[0,0,0,0]:[...START.lit]};
 const good=d=>{const o={};for(const k in OPT)if(d&&OPT[k][1][d[k]])o[k]=d[k];for(const k of[...Object.keys(TOG),'star'])if(d&&typeof d[k]==='boolean')o[k]=d[k];if(d&&d.heat>=.3&&d.heat<=3)o.heat=+d.heat;return o};
 try{Object.assign(S,good(JSON.parse(localStorage.getItem('anglaspel')||'{}')))}catch(e){}
 const save=()=>{try{const{lit,...r}=S;localStorage.setItem('anglaspel',JSON.stringify(r))}catch(e){}};
-let tipT;const tip=(t,ms=4500)=>{$('tip').textContent=t;$('tip').classList.remove('off');clearTimeout(tipT);tipT=setTimeout(()=>$('tip').classList.add('off'),ms)};
+let tipT;const tip=(t,ms=4500)=>{put($('tip'),t);$('tip').classList.remove('off');clearTimeout(tipT);tipT=setTimeout(()=>$('tip').classList.add('off'),ms)};
 
 /* ---------- ljud ---------- */
 let ac,out,want=false,noise,whirr,crack;
@@ -136,7 +147,7 @@ const clink=v=>{const k=.9+R()*.25;ring([[2870*k,.25,.05],[5230*k,.4,.11],[8640*
 /* melodin spelas på samma klocka, stämd: deltonerna har samma förhållande till grundtonen */
 const box=(m,v)=>{const f=440*2**((m+12-69)/12);ring([[f,.5,1.9],[f*1.004,.16,1.7],[f*1.749,.12,1],[f*2.59,.13,.8],[f*3.54,.05,.5],[f*4.57,.03,.3]],v,(R()-.5)*.5)};
 function puff(v,dur,fr){if(!ac||!want)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise;f.type='bandpass';f.frequency.setValueAtTime(fr,t);f.frequency.exponentialRampToValueAtTime(fr*.5,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+dur*.25);g.gain.exponentialRampToValueAtTime(1e-4,t+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t,R());s.stop(t+dur)}
-function setSound(on){want=on;if(on){audio();ac&&ac.resume().catch(()=>{})}else if(whirr)whirr.gain.value=0;$('snd').setAttribute('aria-pressed',on);$('snd').textContent=on?'Ljud på':'Ljud av'}
+function setSound(on){want=on;if(on){audio();ac&&ac.resume().catch(()=>{})}else if(whirr)whirr.gain.value=0;$('snd').setAttribute('aria-pressed',on);put($('snd'),on?'Ljud på':'Ljud av')}
 let touched=false;const firstSound=()=>{if(!touched){touched=true;setSound(true)}};
 /* melodier: [midi, slag] – alla är fria, 1800-tal eller äldre */
 const N=s=>s.trim().split(/\s+/).map(x=>{const[a,b]=x.split(':');return[+a,+b]});
@@ -153,12 +164,16 @@ $('tog').innerHTML=Object.entries(TOG).map(([k,n])=>`<button data-t="${k}">${n}<
 $('candles').innerHTML=['Vänster bak','Höger bak','Vänster fram','Höger fram'].map((n,i)=>`<button data-c="${i}">${n}</button>`).join('');
 function sync(){document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!S[b.dataset.t]));document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',!!S.lit[b.dataset.c]));$('heat').value=S.heat;$('ttl').hidden=!S.title||$('ui').hidden}
 sync();
+{let l=hashLang();if(!l)try{l=localStorage.getItem('anglaspel-sprak')}catch(e){}if(l!=='sv'&&l!=='en')l=/^sv/i.test(navigator.language||'sv')?'sv':'en';setLang(l);
+ /* inbäddad med valt språk: då styr sidan runt om */
+ if(hashLang()&&window.parent!==window)$('lang').hidden=true;
+ $('lang').onclick=()=>setLang(lang==='sv'?'en':'sv',true);addEventListener('hashchange',()=>{const h=hashLang();if(h)setLang(h)})}
 
 function start(d){
  if(d&&d.S){Object.assign(S,good(d.S));if(Array.isArray(d.S.lit)&&d.S.lit.length===4)S.lit=d.S.lit.map(x=>x?1:0)}
  if(!T){tip('3D-biblioteket kunde inte laddas. Prova att ladda om sidan.',1e9);return}
  let ren;try{ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){tip('Din webbläsare kan inte visa 3D (WebGL).',1e9);return}
- const st=$('stage'),cv=ren.domElement;cv.setAttribute('aria-label','Änglaspel i 3D. Ljusen kan även tändas med knapparna.');cv.setAttribute('role','img');st.prepend(cv);
+ const st=$('stage'),cv=ren.domElement;cv.setAttribute('aria-label',tr('Änglaspel i 3D. Ljusen kan även tändas med knapparna.'));cv.setAttribute('role','img');st.prepend(cv);
  ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
  const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,1,1,200);sc.background=new T.Color(0x070504);
  const col=h=>new T.Color(h).convertSRGBToLinear();
@@ -346,7 +361,7 @@ function start(d){
  /* ---------- handling ---------- */
  let gust=0,om=0,th=.5,fly=0,flying=false,hold=0,plings=0,turns=0,lastHit=0;
  const count=()=>S.lit.reduce((a,b)=>a+b,0);
- function light(i,on){const c=candles[i];if(on&&!S.lit[i]){if(c.len<.25){c.len=1;tip('Nytt ljus i hållaren.')}S.lit[i]=1;puff(.35,.35,3200)}else if(!on&&S.lit[i]){S.lit[i]=0;emit(c);puff(.3,.3,700)}sync();const n=count();$('all').textContent=n===4?'Tänd alla':'Tänd alla'}
+ function light(i,on){const c=candles[i];if(on&&!S.lit[i]){if(c.len<.25){c.len=1;tip('Nytt ljus i hållaren.')}S.lit[i]=1;puff(.35,.35,3200)}else if(!on&&S.lit[i]){S.lit[i]=0;emit(c);puff(.3,.3,700)}sync();const n=count();}
  function apply(k){({fig:setFig,top:setFig,metal:setMetal,wax:setWax,flame:setFlame,room:setRoom,tune:rewind}[k]||(()=>{}))();sync();save()}
  setRoom();setFig();setMetal();setWax();setFlame();pop=1;sync();
  $('ui').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
@@ -357,11 +372,11 @@ function start(d){
  $('all').onclick=()=>{firstSound();[0,1,2,3].forEach(i=>setTimeout(()=>light(i,true),i*260))};
  $('blow').onclick=()=>{firstSound();if(!count()){tip('Det finns inget att blåsa ut.');return}gust=1;puff(.8,1.1,900);[2,3,0,1].forEach((i,n)=>setTimeout(()=>light(i,false),350+n*170))};
  $('snd').onclick=()=>{touched=true;setSound(!want)};
- $('more').onclick=()=>{const o=$('ui').classList.toggle('open');$('more').setAttribute('aria-expanded',o);$('more').textContent=o?'Stäng':'Pyssla';$('tip').classList.add('off')};
- $('mood').onclick=()=>{$('ui').hidden=true;$('show').hidden=false;$('show').focus();S.lamp=false;sync()};
- $('show').onclick=()=>{$('ui').hidden=false;sync();$('show').hidden=true;$('mood').focus()};
+ $('more').onclick=()=>{const o=$('ui').classList.toggle('open');$('more').setAttribute('aria-expanded',o);put($('more'),o?'Stäng':'Pyssla');$('tip').classList.add('off')};
+ $('mood').onclick=()=>{$('ui').hidden=$('lang').hidden=true;$('show').hidden=false;$('show').focus();S.lamp=false;sync()};
+ $('show').onclick=()=>{$('ui').hidden=false;$('lang').hidden=!!hashLang()&&window.parent!==window;sync();$('show').hidden=true;$('mood').focus()};
  $('rnd').onclick=()=>{firstSound();S.stoft=R()<.5;for(const k in OPT){const v=Object.keys(OPT[k][1]);S[k]=v[R()*v.length|0]}setRoom();setMetal();setWax();setFlame();apply('fig');rewind();S.snow=R()<.4;sync();save();[0,1,2,3].forEach(i=>light(i,true))};
- $('reset').onclick=()=>{S={...START,lit:[1,0,0,0]};candles.forEach(c=>c.len=1);om=0;yaw=.16;pit=.2;zoom=1;setRoom();setMetal();setWax();setFlame();apply('fig');rewind();$('all').textContent='Tänd alla'};
+ $('reset').onclick=()=>{S={...START,lit:[1,0,0,0]};candles.forEach(c=>c.len=1);om=0;yaw=.16;pit=.2;zoom=1;setRoom();setMetal();setWax();setFlame();apply('fig');rewind();};
 
  /* pekare: tryck på ljus, snurra propellern, dra för att titta runt */
  let yaw=.16,pit=.2,zoom=1;const ray=new T.Raycaster(),mv=new T.Vector2(),ps=new Map();let mode='',moved=0,pinch=0;
@@ -448,7 +463,7 @@ function start(d){
  }
  function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;ft+=dt;if(window.__stop)return;const k=Math.ceil(dt/.017)||1;for(let i=0;i<k;i++)step(dt/k,ft);ren.render(sc,cam)}
  window.__t={step:(s)=>{for(let i=0;i<s*60;i++){ft+=1/60;step(1/60,ft)}ren.render(sc,cam)},S,light,get om(){return om},get fly(){return fly},sled:(k,d)=>{sled=null;callSled();sled.k=k;sled.d=d;sled.gift=.4},get pl(){return plings},hit:(n)=>{for(let i=0;i<n;i++)hit(i%2,.8,arms[0])},look:(a,b)=>{yaw=a;pit=b}};
- candles.forEach((c,i)=>c.on=S.lit[i]);om=count()*.6;$('all').textContent=count()===4?'Tänd alla':'Tänd alla';
+ candles.forEach((c,i)=>c.on=S.lit[i]);om=count()*.6;
  tip('Tryck på ljusen för att tända dem. Dra i propellern för att snurra.',9000);requestAnimationFrame(loop);
  window.claude?.hot?.snapshot?.(()=>({S:{...S}}));
 }
